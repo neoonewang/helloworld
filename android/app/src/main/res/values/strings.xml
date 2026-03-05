@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LOOI Face</string>
+    <string name="title_activity_main">西西大战极光</string>
+    <string name="package_name">com.xixi.battle</string>
+    <string name="custom_url_scheme">com.xixi.battle</string>
+</resources>

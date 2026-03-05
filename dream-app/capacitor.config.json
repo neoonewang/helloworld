@@ -1,0 +1,12 @@
+{
+  "appId": "com.dream.interpreter",
+  "appName": "解梦",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

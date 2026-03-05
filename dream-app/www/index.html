@@ -1,0 +1,2449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI游戏工厂 - 自然语言生成小游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #e8e8e8;
+            overflow-x: hidden;
+        }
+
+        /* 背景动画 */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .floating-shape {
+            position: absolute;
+            opacity: 0.1;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .shape-1 { width: 300px; height: 300px; background: #e94560; border-radius: 50%; top: -100px; left: -50px; }
+        .shape-2 { width: 200px; height: 200px; background: #0f3460; top: 50%; right: -50px; animation-delay: -5s; }
+        .shape-3 { width: 150px; height: 150px; background: #533483; border-radius: 50%; bottom: 10%; left: 10%; animation-delay: -10s; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(20px, 20px) rotate(5deg); }
+            50% { transform: translate(0, 40px) rotate(0deg); }
+            75% { transform: translate(-20px, 20px) rotate(-5deg); }
+        }
+
+        /* 主容器 */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 30px 20px;
+            min-height: 100vh;
+        }
+
+        /* 标题 */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+        }
+
+        .title {
+            font-size: 1.8rem;
+            font-weight: 300;
+            background: linear-gradient(90deg, #e94560, #0f3460, #533483);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        /* 输入区域 */
+        .input-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .input-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .game-input {
+            width: 100%;
+            padding: 20px 25px;
+            font-size: 1.1rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            color: #fff;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .game-input:focus {
+            border-color: #e94560;
+            box-shadow: 0 0 20px rgba(233, 69, 96, 0.3);
+        }
+
+        .game-input::placeholder {
+            color: #666;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            background: linear-gradient(135deg, #e94560, #533483);
+            border: none;
+            border-radius: 15px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.4);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .generate-btn .icon {
+            font-size: 1.3rem;
+        }
+
+        /* 提示区域 */
+        .tips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .tip {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tip:hover {
+            background: rgba(233, 69, 96, 0.2);
+            color: #e94560;
+        }
+
+        /* 游戏展示区 */
+        .game-display {
+            display: none;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .game-display.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .game-title {
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .game-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(233, 69, 96, 0.3);
+        }
+
+        .action-btn.restart {
+            background: rgba(233, 69, 96, 0.2);
+        }
+
+        .game-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16/9;
+            max-height: 60vh;
+            background: #000;
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(233, 69, 96, 0.2);
+            border-top-color: #e94560;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        /* 错误提示 */
+        .error-message {
+            display: none;
+            padding: 20px;
+            background: rgba(233, 69, 96, 0.1);
+            border: 1px solid rgba(233, 69, 96, 0.3);
+            border-radius: 15px;
+            color: #e94560;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        /* 游戏说明 */
+        .game-info {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .game-info h3 {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: #e94560;
+        }
+
+        .game-info p {
+            font-size: 0.9rem;
+            color: #aaa;
+            line-height: 1.6;
+        }
+
+        /* 控制按钮 */
+        .controls {
+            display: flex;
+            gap: 10px;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(233, 69, 96, 0.3);
+        }
+
+        /* 移动端适配 */
+        @media (max-width: 600px) {
+            .title { font-size: 1.4rem; }
+            .logo { font-size: 2.5rem; }
+            .container { padding: 20px 15px; }
+            .input-section { padding: 20px; }
+            .game-input { font-size: 1rem; padding: 15px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation">
+        <div class="floating-shape shape-1"></div>
+        <div class="floating-shape shape-2"></div>
+        <div class="floating-shape shape-3"></div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <div class="logo">🎮</div>
+            <h1 class="title">AI 游戏工厂</h1>
+            <p class="subtitle">用一句话描述你想要的游戏，AI立即为你生成！</p>
+        </div>
+
+        <div class="input-section">
+            <div class="input-wrapper">
+                <input
+                    type="text"
+                    class="game-input"
+                    id="gameInput"
+                    placeholder="例如：帮我做一个贪吃蛇游戏，要绿色的小蛇..."
+                    autocomplete="off"
+                >
+            </div>
+            <button class="generate-btn" id="generateBtn" onclick="generateGame()">
+                <span class="icon">✨</span>
+                <span>生成游戏</span>
+            </button>
+
+            <div class="tips">
+                <div class="tip" onclick="setTip('贪吃蛇')">🐍 贪吃蛇</div>
+                <div class="tip" onclick="setTip('俄罗斯方块')">🧱 俄罗斯方块</div>
+                <div class="tip" onclick="setTip('打砖块')">🏐 打砖块</div>
+                <div class="tip" onclick="setTip('赛车')">🏎️ 赛车</div>
+                <div class="tip" onclick="setTip('太空射击')">🚀 太空射击</div>
+                <div class="tip" onclick="setTip('弹球')">🔵 弹球</div>
+            </div>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="game-display" id="gameDisplay">
+            <div class="game-header">
+                <span class="game-title" id="gameTitle">游戏名称</span>
+                <div class="game-actions">
+                    <button class="action-btn restart" onclick="restartGame()">🔄 重新开始</button>
+                    <button class="action-btn" onclick="newGame()">🎮 新游戏</button>
+                </div>
+            </div>
+            <div class="game-container">
+                <canvas id="gameCanvas"></canvas>
+                <div class="loading" id="loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">AI 正在生成游戏...</div>
+                </div>
+            </div>
+            <div class="controls" id="gameControls"></div>
+            <div class="game-info">
+                <h3>🎯 游戏说明</h3>
+                <p id="gameInstructions">点击开始游戏，使用方向键或触摸控制</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏引擎核心
+        const GameEngine = {
+            currentGame: null,
+            canvas: null,
+            ctx: null,
+            animationId: null,
+            gameState: 'idle', // idle, loading, playing, paused
+
+            init() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+            },
+
+            resizeCanvas() {
+                const container = this.canvas.parentElement;
+                this.canvas.width = container.clientWidth;
+                this.canvas.height = container.clientHeight;
+                if (this.currentGame && this.currentGame.resize) {
+                    this.currentGame.resize(this.canvas.width, this.canvas.height);
+                }
+            },
+
+            async generateGame(description) {
+                this.gameState = 'loading';
+                this.showLoading(true);
+
+                // 解析用户描述
+                const gameType = this.parseGameType(description);
+                const params = this.parseParams(description);
+
+                // 模拟AI生成延迟
+                await this.delay(800 + Math.random() * 700);
+
+                try {
+                    // 生成游戏
+                    const gameCode = this.createGame(gameType, params);
+                    this.currentGame = gameCode;
+
+                    // 初始化游戏
+                    this.currentGame.init(this.canvas.width, this.canvas.height);
+                    this.updateUI(gameType, params);
+
+                    // 开始游戏循环
+                    this.gameState = 'playing';
+                    this.showLoading(false);
+                    this.showGameDisplay(true);
+                    this.gameLoop();
+
+                } catch (error) {
+                    this.showError('抱歉，无法生成该游戏，请尝试其他描述');
+                    this.showLoading(false);
+                }
+            },
+
+            parseGameType(description) {
+                const text = description.toLowerCase();
+
+                // 游戏类型关键词匹配
+                if (text.includes('贪吃蛇') || text.includes('snake')) return 'snake';
+                if (text.includes('俄罗斯方块') || text.includes('tetris') || text.includes('方块')) return 'tetris';
+                if (text.includes('打砖块') || text.includes('breakout') || text.includes('砖块')) return 'breakout';
+                if (text.includes('赛车') || text.includes('racing') || text.includes('赛车')) return 'racing';
+                if (text.includes('太空射击') || text.includes('射击') || text.includes('飞机') || text.includes('shooter')) return 'shooter';
+                if (text.includes('弹球') || text.includes('pong') || text.includes('乒乓球')) return 'pong';
+                if (text.includes('跳') || text.includes('dino') || text.includes('恐龙')) return 'jumping';
+                if (text.includes('消除') || text.includes('match') || text.includes('三消')) return 'match3';
+                if (text.includes('迷宫') || text.includes('maze')) return 'maze';
+                if (text.includes('贪吃') || text.includes('吃豆')) return 'pacman';
+
+                // 默认返回贪吃蛇
+                return 'snake';
+            },
+
+            parseParams(description) {
+                const text = description.toLowerCase();
+                const params = {};
+
+                // 颜色解析
+                if (text.includes('红')) params.color = '#e94560';
+                else if (text.includes('蓝')) params.color = '#0f3460';
+                else if (text.includes('绿')) params.color = '#2ecc71';
+                else if (text.includes('黄')) params.color = '#f1c40f';
+                else if (text.includes('紫')) params.color = '#9b59b6';
+                else if (text.includes('橙')) params.color = '#e67e22';
+                else params.color = '#2ecc71'; // 默认绿色
+
+                // 难度解析
+                if (text.includes('简单') || text.includes('简单')) params.difficulty = 'easy';
+                else if (text.includes('困难') || text.includes('难')) params.difficulty = 'hard';
+                else params.difficulty = 'normal';
+
+                // 速度解析
+                if (text.includes('快')) params.speed = 'fast';
+                else if (text.includes('慢')) params.speed = 'slow';
+                else params.speed = 'normal';
+
+                return params;
+            },
+
+            createGame(type, params) {
+                const games = {
+                    snake: () => new SnakeGame(params),
+                    tetris: () => new TetrisGame(params),
+                    breakout: () => new BreakoutGame(params),
+                    racing: () => new RacingGame(params),
+                    shooter: () => new ShooterGame(params),
+                    pong: () => new PongGame(params),
+                    jumping: () => new JumpingGame(params),
+                    match3: () => new Match3Game(params),
+                    maze: () => new MazeGame(params),
+                    pacman: () => new PacmanGame(params)
+                };
+
+                return games[type] ? games[type]() : new SnakeGame(params);
+            },
+
+            updateUI(type, params) {
+                const titles = {
+                    snake: '🐍 贪吃蛇',
+                    tetris: '🧱 俄罗斯方块',
+                    breakout: '🏐 打砖块',
+                    racing: '🏎️ 极速赛车',
+                    shooter: '🚀 太空射击',
+                    pong: '🔵 弹球',
+                    jumping: '🦕 跳跃跑酷',
+                    match3: '🎯 宝石消除',
+                    maze: '🌀 迷宫逃脱',
+                    pacman: '🍬 吃豆人'
+                };
+
+                document.getElementById('gameTitle').textContent = titles[type] || '游戏';
+
+                const instructions = {
+                    snake: '使用方向键或滑动控制蛇的移动方向，吃到食物会变长，别撞到墙壁或自己！',
+                    tetris: '使用方向键左右移动方块，上键旋转，下键加速下落，消行得分！',
+                    breakout: '移动底板接住小球，撞击消除所有砖块即可获胜！',
+                    racing: '左右倾斜或使用方向键控制赛车，躲避障碍物，挑战最高分！',
+                    shooter: '使用方向键或触摸控制飞船，消灭敌机，收集道具升级！',
+                    pong: '使用方向键或触摸控制底板，接住弹球，击败AI对手！',
+                    jumping: '点击或按空格键跳跃，越过障碍物，挑战更高分数！',
+                    match3: '点击交换相邻宝石，三个或更多相同宝石连成一线即可消除！',
+                    maze: '使用方向键或滑动控制角色，找到走出迷宫的路！',
+                    pacman: '使用方向键控制吃豆人，躲避幽灵，吃完所有豆子即可过关！'
+                };
+
+                document.getElementById('gameInstructions').textContent = instructions[type] || '游戏加载中...';
+
+                // 更新控制按钮
+                this.updateControls(type);
+            },
+
+            updateControls(type) {
+                const controlsDiv = document.getElementById('gameControls');
+                const controlButtons = {
+                    snake: ['↑ 上', '↓ 下', '← 左', '→ 右'],
+                    tetris: ['← → 移动', '↑ 旋转', '↓ 加速'],
+                    breakout: ['← → 移动底板', '触摸滑动'],
+                    racing: ['← → 转向', '↑ 加速'],
+                    shooter: ['↑ ← → 控制方向', '空格 射击'],
+                    pong: ['← → 移动', '触摸滑动'],
+                    jumping: ['空格/点击 跳跃'],
+                    match3: ['点击 交换宝石'],
+                    maze: ['← ↑ → ↓ 移动'],
+                    pacman: ['← ↑ → ↓ 移动']
+                };
+
+                const buttons = controlButtons[type] || [];
+                controlsDiv.innerHTML = buttons.map(btn =>
+                    `<button class="control-btn">${btn}</button>`
+                ).join('');
+            },
+
+            gameLoop() {
+                if (this.gameState !== 'playing') return;
+
+                // 清除画布
+                this.ctx.fillStyle = '#0a0a15';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // 更新和绘制游戏
+                if (this.currentGame) {
+                    this.currentGame.update();
+                    this.currentGame.draw(this.ctx);
+                }
+
+                this.animationId = requestAnimationFrame(() => this.gameLoop());
+            },
+
+            restartGame() {
+                if (this.currentGame) {
+                    this.currentGame.init(this.canvas.width, this.canvas.height);
+                }
+            },
+
+            newGame() {
+                this.stopGame();
+                document.getElementById('gameInput').value = '';
+                this.showGameDisplay(false);
+                document.getElementById('gameInput').focus();
+            },
+
+            stopGame() {
+                this.gameState = 'idle';
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                }
+            },
+
+            showLoading(show) {
+                document.getElementById('loading').classList.toggle('active', show);
+            },
+
+            showGameDisplay(show) {
+                document.getElementById('gameDisplay').classList.toggle('active', show);
+            },
+
+            showError(message) {
+                const errorDiv = document.getElementById('errorMessage');
+                errorDiv.textContent = message;
+                errorDiv.classList.add('active');
+                setTimeout(() => errorDiv.classList.remove('active'), 3000);
+            },
+
+            delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        };
+
+        // ==================== 各种游戏实现 ====================
+
+        // 贪吃蛇游戏
+        class SnakeGame {
+            constructor(params) {
+                this.params = params;
+                this.snake = [];
+                this.food = null;
+                this.direction = { x: 1, y: 0 };
+                this.nextDirection = { x: 1, y: 0 };
+                this.score = 0;
+                this.gameOver = false;
+                this.gridSize = 20;
+                this.speed = params.speed === 'fast' ? 100 : params.speed === 'slow' ? 200 : 150;
+                this.lastUpdate = 0;
+            }
+
+            init(width, height) {
+                this.width = width;
+                this.height = height;
+                this.gridSize = Math.floor(Math.min(width, height) / 20);
+                this.snake = [
+                    { x: Math.floor(10), y: Math.floor(10) },
+                    { x: Math.floor(9), y: Math.floor(10) },
+                    { x: Math.floor(8), y: Math.floor(10) }
+                ];
+                this.direction = { x: 1, y: 0 };
+                this.nextDirection = { x: 1, y: 0 };
+                this.score = 0;
+                this.gameOver = false;
+                this.spawnFood();
+            }
+
+            spawnFood() {
+                const maxX = Math.floor(this.width / this.gridSize);
+                const maxY = Math.floor(this.height / this.gridSize);
+                let valid = false;
+                while (!valid) {
+                    this.food = {
+                        x: Math.floor(Math.random() * maxX),
+                        y: Math.floor(Math.random() * maxY)
+                    };
+                    valid = !this.snake.some(seg => seg.x === this.food.x && seg.y === this.food.y);
+                }
+            }
+
+            update() {
+                if (this.gameOver) return;
+
+                const now = Date.now();
+                if (now - this.lastUpdate < this.speed) return;
+                this.lastUpdate = now;
+
+                this.direction = { ...this.nextDirection };
+
+                const head = {
+                    x: this.snake[0].x + this.direction.x,
+                    y: this.snake[0].y + this.direction.y
+                };
+
+                // 边界检测
+                const maxX = Math.floor(this.width / this.gridSize);
+                const maxY = Math.floor(this.height / this.gridSize);
+
+                if (head.x < 0 || head.x >= maxX || head.y < 0 || head.y >= maxY) {
+                    this.gameOver = true;
+                    return;
+                }
+
+                // 自身碰撞
+                if (this.snake.some(seg => seg.x === head.x && seg.y === head.y)) {
+                    this.gameOver = true;
+                    return;
+                }
+
+                this.snake.unshift(head);
+
+                // 吃到食物
+                if (head.x === this.food.x && head.y === this.food.y) {
+                    this.score += 10;
+                    this.spawnFood();
+                } else {
+                    this.snake.pop();
+                }
+            }
+
+            draw(ctx) {
+                const gs = this.gridSize;
+
+                // 绘制背景网格
+                ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+                for (let x = 0; x < this.width; x += gs) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, this.height);
+                    ctx.stroke();
+                }
+                for (let y = 0; y < this.height; y += gs) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(this.width, y);
+                    ctx.stroke();
+                }
+
+                // 绘制食物
+                ctx.fillStyle = this.params.color || '#e94560';
+                ctx.shadowColor = this.params.color || '#e94560';
+                ctx.shadowBlur = 15;
+                ctx.beginPath();
+                ctx.arc(
+                    this.food.x * gs + gs/2,
+                    this.food.y * gs + gs/2,
+                    gs/2 - 2, 0, Math.PI * 2
+                );
+                ctx.fill();
+
+                // 绘制蛇
+                ctx.shadowBlur = 10;
+                this.snake.forEach((seg, i) => {
+                    ctx.fillStyle = i === 0 ? '#fff' : (this.params.color || '#2ecc71');
+                    ctx.fillRect(seg.x * gs + 1, seg.y * gs + 1, gs - 2, gs - 2);
+                });
+
+                ctx.shadowBlur = 0;
+
+                // 绘制分数
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.fillText(`得分: ${this.score}`, 20, 30);
+
+                // 游戏结束
+                if (this.gameOver) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.fillRect(0, 0, this.width, this.height);
+                    ctx.fillStyle = '#e94560';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('游戏结束!', this.width/2, this.height/2 - 20);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '20px sans-serif';
+                    ctx.fillText(`最终得分: ${this.score}`, this.width/2, this.height/2 + 20);
+                    ctx.textAlign = 'left';
+                }
+            }
+
+            resize(width, height) {
+                this.init(width, height);
+            }
+
+            handleKey(key) {
+                const keys = {
+                    'ArrowUp': { x: 0, y: -1 },
+                    'ArrowDown': { x: 0, y: 1 },
+                    'ArrowLeft': { x: -1, y: 0 },
+                    'ArrowRight': { x: 1, y: 0 }
+                };
+                if (keys[key]) {
+                    if (this.direction.x !== -keys[key].x && this.direction.y !== -keys[key].y) {
+                        this.nextDirection = keys[key];
+                    }
+                }
+            }
+
+            handleTouch(dx, dy) {
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    this.handleKey(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
+                } else {
+                    this.handleKey(dy > 0 ? 'ArrowDown' : 'ArrowUp');
+                }
+            }
+        }
+
+        // 俄罗斯方块
+        class TetrisGame {
+            constructor(params) {
+                this.params = params;
+                this.board = [];
+                this.currentPiece = null;
+                this.score = 0;
+                this.gameOver = false;
+                this.dropCounter = 0;
+                this.dropInterval = params.speed === 'fast' ? 300 : params.speed === 'slow' ? 800 : 500;
+                this.lastTime = 0;
+                this.cols = 10;
+                this.rows = 20;
+            }
+
+            init(width, height) {
+                this.width = width;
+                this.height = height;
+                this.cellSize = Math.floor(Math.min(width, height) / 20);
+                this.cols = Math.floor(width / this.cellSize);
+                this.rows = Math.floor(height / this.cellSize);
+
+                this.board = Array(this.rows).fill(null).map(() => Array(this.cols).fill(0));
+                this.score = 0;
+                this.gameOver = false;
+                this.spawnPiece();
+            }
+
+            spawnPiece() {
+                const pieces = [
+                    [[1,1,1,1]], // I
+                    [[1,1],[1,1]], // O
+                    [[0,1,0],[1,1,1]], // T
+                    [[1,1,0],[0,1,1]], // S
+                    [[0,1,1],[1,1,0]], // Z
+                    [[1,0,0],[1,1,1]], // L
+                    [[0,0,1],[1,1,1]]  // J
+                ];
+
+                const colors = ['#e94560', '#0f3460', '#2ecc71', '#f1c40f', '#9b59b6', '#e67e22', '#3498db'];
+                const idx = Math.floor(Math.random() * pieces.length);
+
+                this.currentPiece = {
+                    shape: pieces[idx],
+                    color: this.params.color || colors[idx],
+                    x: Math.floor(this.cols / 2) - 1,
+                    y: 0
+                };
+
+                if (this.checkCollision(this.currentPiece.x, this.currentPiece.y, this.currentPiece.shape)) {
+                    this.gameOver = true;
+                }
+            }
+
+            checkCollision(x, y, shape) {
+                for (let r = 0; r < shape.length; r++) {
+                    for (let c = 0; c < shape[r].length; c++) {
+                        if (shape[r][c]) {
+                            const newX = x + c;
+                            const newY = y + r;
+                            if (newX < 0 || newX >= this.cols || newY >= this.rows) return true;
+                            if (newY >= 0 && this.board[newY][newX]) return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            rotate() {
+                const shape = this.currentPiece.shape;
+                const rotated = shape[0].map((_, i) => shape.map(row => row[i]).reverse());
+                if (!this.checkCollision(this.currentPiece.x, this.currentPiece.y, rotated)) {
+                    this.currentPiece.shape = rotated;
+                }
+            }
+
+            merge() {
+                this.currentPiece.shape.forEach((row, r) => {
+                    row.forEach((val, c) => {
+                        if (val) {
+                            const y = this.currentPiece.y + r;
+                            const x = this.currentPiece.x + c;
+                            if (y >= 0) this.board[y][x] = this.currentPiece.color;
+                        }
+                    });
+                });
+
+                // 消行
+                for (let r = this.rows - 1; r >= 0; r--) {
+                    if (this.board[r].every(cell => cell !== 0)) {
+                        this.board.splice(r, 1);
+                        this.board.unshift(Array(this.cols).fill(0));
+                        this.score += 100;
+                        r++;
+                    }
+                }
+
+                this.spawnPiece();
+            }
+
+            update() {
+                if (this.gameOver) return;
+
+                const now = Date.now();
+                if (now - this.lastTime < this.dropInterval) return;
+                this.lastTime = now;
+
+                if (!this.checkCollision(this.currentPiece.x, this.currentPiece.y + 1, this.currentPiece.shape)) {
+                    this.currentPiece.y++;
+                } else {
+                    this.merge();
+                }
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = '#0a0a15';
+                ctx.fillRect(0, 0, this.width, this.height);
+
+                const cs = this.cellSize;
+
+                // 绘制已落下的方块
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        if (this.board[r][c]) {
+                            ctx.fillStyle = this.board[r][c];
+                            ctx.fillRect(c * cs + 1, r * cs + 1, cs - 2, cs - 2);
+                        }
+                    }
+                }
+
+                // 绘制当前方块
+                if (this.currentPiece && !this.gameOver) {
+                    ctx.fillStyle = this.currentPiece.color;
+                    this.currentPiece.shape.forEach((row, r) => {
+                        row.forEach((val, c) => {
+                            if (val) {
+                                const x = (this.currentPiece.x + c) * cs;
+                                const y = (this.currentPiece.y + r) * cs;
+                                ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2);
+                            }
+                        });
+                    });
+                }
+
+                // 分数
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.fillText(`得分: ${this.score}`, 20, 30);
+
+                if (this.gameOver) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.fillRect(0, 0, this.width, this.height);
+                    ctx.fillStyle = '#e94560';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('游戏结束!', this.width/2, this.height/2);
+                    ctx.textAlign = 'left';
+                }
+            }
+
+            handleKey(key) {
+                if (this.gameOver) return;
+                switch(key) {
+                    case 'ArrowLeft':
+                        if (!this.checkCollision(this.currentPiece.x - 1, this.currentPiece.y, this.currentPiece.shape))
+                            this.currentPiece.x--;
+                        break;
+                    case 'ArrowRight':
+                        if (!this.checkCollision(this.currentPiece.x + 1, this.currentPiece.y, this.currentPiece.shape))
+                            this.currentPiece.x++;
+                        break;
+                    case 'ArrowDown':
+                        if (!this.checkCollision(this.currentPiece.x, this.currentPiece.y + 1, this.currentPiece.shape))
+                            this.currentPiece.y++;
+                        break;
+                    case 'ArrowUp':
+                        this.rotate();
+                        break;
+                }
+            }
+
+            resize(width, height) {
+                this.init(width, height);
+            }
+        }
+
+        // 打砖块
+        class BreakoutGame {
+            constructor(params) {
+                this.params = params;
+                this.paddle = {};
+                this.ball = {};
+                this.bricks = [];
+                this.score = 0;
+                this.lives = 3;
+                this.gameOver = false;
+                this.won = false;
+            }
+
+            init(width, height) {
+                this.width = width;
+                this.height = height;
+                this.paddle = {
+                    x: width / 2 - 60,
+                    y: height - 40,
+                    width: 120,
+                    height: 15,
+                    speed: 8
+                };
+                this.ball = {
+                    x: width / 2,
+                    y: height - 60,
+                    radius: 8,
+                    dx: 4,
+                    dy: -4,
+                    speed: 5
+                };
+                this.score = 0;
+                this.lives = 3;
+                this.gameOver = false;
+                this.won = false;
+                this.createBricks();
+            }
+
+            createBricks() {
+                this.bricks = [];
+                const rows = 5;
+                const cols = 8;
+                const padding = 10;
+                const brickWidth = (this.width - padding * (cols + 1)) / cols;
+                const brickHeight = 20;
+
+                const colors = ['#e94560', '#f1c40f', '#2ecc71', '#3498db', '#9b59b6'];
+
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        this.bricks.push({
+                            x: padding + c * (brickWidth + padding),
+                            y: padding + r * (brickHeight + padding) + 50,
+                            width: brickWidth,
+                            height: brickHeight,
+                            color: colors[r],
+                            alive: true
+                        });
+                    }
+                }
+            }
+
+            update() {
+                if (this.gameOver || this.won) return;
+
+                // 移动球
+                this.ball.x += this.ball.dx;
+                this.ball.y += this.ball.dy;
+
+                // 墙壁碰撞
+                if (this.ball.x - this.ball.radius < 0 || this.ball.x + this.ball.radius > this.width) {
+                    this.ball.dx = -this.ball.dx;
+                }
+                if (this.ball.y - this.ball.radius < 0) {
+                    this.ball.dy = -this.ball.dy;
+                }
+
+                // 底部检测
+                if (this.ball.y + this.ball.radius > this.height) {
+                    this.lives--;
+                    if (this.lives <= 0) {
+                        this.gameOver = true;
+                    } else {
+                        this.resetBall();
+                    }
+                }
+
+                // 挡板碰撞
+                if (this.ball.y + this.ball.radius > this.paddle.y &&
+                    this.ball.y - this.ball.radius < this.paddle.y + this.paddle.height &&
+                    this.ball.x > this.paddle.x &&
+                    this.ball.x < this.paddle.x + this.paddle.width) {
+                    this.ball.dy = -Math.abs(this.ball.dy);
+                    // 根据击打位置改变角度
+                    const hitPos = (this.ball.x - this.paddle.x) / this.paddle.width;
+                    this.ball.dx = (hitPos - 0.5) * 8;
+                }
+
+                // 砖块碰撞
+                this.bricks.forEach(brick => {
+                    if (!brick.alive) return;
+                    if (this.ball.x > brick.x && this.ball.x < brick.x + brick.width &&
+                        this.ball.y > brick.y && this.ball.y < brick.y + brick.height) {
+                        brick.alive = false;
+                        this.ball.dy = -this.ball.dy;
+                        this.score += 10;
+                    }
+                });
+
+                // 胜利检测
+                if (this.bricks.every(b => !b.alive)) {
+                    this.won = true;
+                }
+            }
+
+            resetBall() {
+                this.ball.x = this.width / 2;
+                this.ball.y = this.height - 60;
+                this.ball.dx = 4;
+                this.ball.dy = -4;
+                this.paddle.x = this.width / 2 - 60;
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = '#0a0a15';
+                ctx.fillRect(0, 0, this.width, this.height);
+
+                // 绘制砖块
+                this.bricks.forEach(brick => {
+                    if (brick.alive) {
+                        ctx.fillStyle = brick.color;
+                        ctx.fillRect(brick.x, brick.y, brick.width, brick.height);
+                    }
+                });
+
+                // 绘制挡板
+                ctx.fillStyle = this.params.color || '#3498db';
+                ctx.fillRect(this.paddle.x, this.paddle.y, this.paddle.width, this.paddle.height);
+
+                // 绘制球
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(this.ball.x, this.ball.y, this.ball.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 分数和生命
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.fillText(`得分: ${this.score}`, 20, 30);
+                ctx.fillText(`生命: ${this.lives}`, this.width - 120, 30);
+
+                if (this.gameOver) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.fillRect(0, 0, this.width, this.height);
+                    ctx.fillStyle = '#e94560';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('游戏结束!', this.width/2, this.height/2);
+                    ctx.textAlign = 'left';
+                }
+
+                if (this.won) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.fillRect(0, 0, this.width, this.height);
+                    ctx.fillStyle = '#2ecc71';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('恭喜通关!', this.width/2, this.height/2);
+                    ctx.textAlign = 'left';
+                }
+            }
+
+            handleKey(key) {
+                if (this.gameOver || this.won) return;
+                switch(key) {
+                    case 'ArrowLeft':
+                        this.paddle.x = Math.max(0, this.paddle.x - this.paddle.speed);
+                        break;
+                    case 'ArrowRight':
+                        this.paddle.x = Math.min(this.width - this.paddle.width, this.paddle.x + this.paddle.speed);
+                        break;
+                }
+            }
+
+            resize(width, height) {
+                this.init(width, height);
+            }
+        }
+
+        // 赛车游戏
+        class RacingGame {
+            constructor(params) {
+                this.params = params;
+                this.car = {};
+                this.obstacles = [];
+                this.score = 0;
+                this.speed = 5;
+                this.gameOver = false;
+                this.roadOffset = 0;
+            }
+
+            init(width, height) {
+                this.width = width;
+                this.height = height;
+                this.car = {
+                    x: width / 2 - 25,
+                    y: height - 120,
+                    width: 50,
+                    height: 80
+                };
+                this.obstacles = [];
+                this.score = 0;
+                this.speed = params.speed === 'fast' ? 8 : params.speed === 'slow' ? 4 : 6;
+                this.gameOver = false;
+                this.roadOffset = 0;
+                this.spawnObstacle();
+            }
+
+            spawnObstacle() {
+                const obstacleWidth = 50;
+                const obstacleHeight = 80;
+                const x = Math.random() * (this.width - obstacleWidth);
+                this.obstacles.push({
+                    x: x,
+                    y: -obstacleHeight,
+                    width: obstacleWidth,
+                    height: obstacleHeight,
+                    speed: this.speed * 0.8
+                });
+            }
+
+            update() {
+                if (this.gameOver) return;
+
+                this.score++;
+                this.roadOffset += this.speed;
+                if (this.roadOffset > 80) this.roadOffset = 0;
+
+                // 生成障碍物
+                if (Math.random() < 0.02) {
+                    this.spawnObstacle();
+                }
+
+                // 更新障碍物
+                this.obstacles.forEach(obs => {
+                    obs.y += obs.speed;
+                });
+
+                // 移除超出屏幕的障碍物
+                this.obstacles = this.obstacles.filter(obs => obs.y < this.height);
+
+                // 碰撞检测
+                this.obstacles.forEach(obs => {
+                    if (this.car.x < obs.x + obs.width &&
+                        this.car.x + this.car.width > obs.x &&
+                        this.car.y < obs.y + obs.height &&
+                        this.car.y + this.car.height > obs.y) {
+                        this.gameOver = true;
+                    }
+                });
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = '#2c3e50';
+                ctx.fillRect(0, 0, this.width, this.height);
+
+                // 道路
+                ctx.fillStyle = '#34495e';
+                ctx.fillRect(20, 0, this.width - 40, this.height);
+
+                // 道路标线
+                ctx.fillStyle = '#f1c40f';
+                for (let y = -80 + this.roadOffset; y < this.height; y += 80) {
+                    ctx.fillRect(this.width / 2 - 5, y, 10, 40);
+                }
+
+                // 障碍物
+                ctx.fillStyle = '#e74c3c';
+                this.obstacles.forEach(obs => {
+                    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                });
+
+                // 玩家车
+                ctx.fillStyle = this.params.color || '#2ecc71';
+                ctx.fillRect(this.car.x, this.car.y, this.car.width, this.car.height);
+                // 车窗
+                ctx.fillStyle = '#3498db';
+                ctx.fillRect(this.car.x + 5, this.car.y + 10, this.car.width - 10, 20);
+
+                // 分数
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 24px sans-serif';
+                ctx.fillText(`得分: ${Math.floor(this.score/10)}`, 20, 40);
+
+                if (this.gameOver) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.fillRect(0, 0, this.width, this.height);
+                    ctx.fillStyle = '#e94560';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('游戏结束!', this.width/2, this.height/2);
+                    ctx.textAlign = 'left';
+                }
+            }
+
+            handleKey(key) {
+                if (this.gameOver) return;
+                const moveSpeed = 15;
+                switch(key) {
+                    case 'ArrowLeft':
+                        this.car.x = Math.max(25, this.car.x - moveSpeed);
+                        break;
+                    case 'ArrowRight':
+                        this.car.x = Math.min(this.width - 25 - this.car.width, this.car.x + moveSpeed);
+                        break;
+                }
+            }
+
+            resize(width, height) {
+                this.init(width, height);
+            }
+        }
+
+        // 太空射击
+        class ShooterGame {
+            constructor(params) {
+                this.params = params;
+                this.player = {};
+                this.bullets = [];
+                this.enemies = [];
+                this.score = 0;
+                this.gameOver = false;
+            }
+
+            init(width, height) {
+                this.width = width;
+                this.height = height;
+                this.player = {
+                    x: width / 2 - 20,
+                    y: height - 80,
+                    width: 40,
+                    height: 40
+                };
+                this.bullets = [];
+                this.enemies = [];
+                this.score = 0;
+                this.gameOver = false;
+                this.lastShot = 0;
+            }
+
+            update() {
+                if (this.gameOver) return;
+
+                const now = Date.now();
+
+                // 发射子弹
+                if (now - this.lastShot > 200) {
+                    this.bullets.push({
+                        x: this.player.x + this.player.width / 2 - 3,
+                        y: this.player.y,
+                        width: 6,
+                        height: 15,
+                        speed: 10
+                    });
+                    this.lastShot = now;
+                }
+
+                // 更新子弹
+                this.bullets.forEach(b => b.y -= b.speed);
+                this.bullets = this.bullets.filter(b => b.y > 0);
+
+                // 生成敌人
+                if (Math.random() < 0.03) {
+                    this.enemies.push({
+                        x: Math.random() * (this.width - 40),
+                        y: -40,
+                        width: 40,
+                        height: 40,
+                        speed: 3
+                    });
+                }
+
+                // 更新敌人
+                this.enemies.forEach(e => e.y += e.speed);
+
+                // 子弹与敌人碰撞
+                this.bullets.forEach((b, bi) => {
+                    this.enemies.forEach((e, ei) => {
+                        if (b.x < e.x + e.width && b.x + b.width > e.x &&
+                            b.y < e.y + e.height && b.y + b.height > e.y) {
+                            this.bullets[bi] = null;
+                            this.enemies[ei] = null;
+                            this.score += 10;
+                        }
+                    });
+                });
+
+                this.bullets = this.bullets.filter(b => b !== null);
+                this.enemies = this.enemies.filter(e => e !== null);
+                this.enemies = this.enemies.filter(e => e.y < this.height);
+
+                // 敌人与玩家碰撞
+                this.enemies.forEach(e => {
+                    if (this.player.x < e.x + e.width && this.player.x + this.player.width > e.x &&
+                        this.player.y < e.y + e.height && this.player.y + this.player.height > e.y) {
+                        this.gameOver = true;
+                    }
+                });
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = '#0a0a15';
+                ctx.fillRect(0, 0, this.width, this.height);
+
+                // 星星背景
+                ctx.fillStyle = '#fff';
+                for (let i = 0; i < 50; i++) {
+                    const x = (i * 137) % this.width;
+                    const y = (i * 97 + Date.now() / 50) % this.height;
+                    ctx.fillRect(x, y, 2, 2);
+                }
+
+                // 子弹
+                ctx.fillStyle = '#f1c40f';
+                this.bullets.forEach(b => {
+                    ctx.fillRect(b.x, b.y, b.width, b.height);
+                });
+
+                // 敌人
+                ctx.fillStyle = '#e74c3c';
+                this.enemies.forEach(e => {
+                    ctx.fillRect(e.x, e.y, e.width, e.height);
+                });
+
+                // 玩家
+                ctx.fillStyle = this.params.color || '#2ecc71';
+                // 飞船形状
+                ctx.beginPath();
+                ctx.moveTo(this.player.x + this.player.width/2, this.player.y);
+                ctx.lineTo(this.player.x + this.player.width, this.player.y + this.player.height);
+                ctx.lineTo(this.player.x + this.player.width/2, this.player.y + this.player.height - 10);
+                ctx.lineTo(this.player.x, this.player.y + this.player.height);
+                ctx.closePath();
+                ctx.fill();
+
+                // 分数
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.fillText(`得分: ${this.score}`, 20, 30);
+
+                if (this.gameOver) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.fillRect(0, 0, this.width, this.height);
+                    ctx.fillStyle = '#e94560';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('游戏结束!', this.width/2, this.height/2);
+                    ctx.textAlign = 'left';
+                }
+            }
+
+            handleKey(key) {
+                if (this.gameOver) return;
+                const moveSpeed = 15;
+                switch(key) {
+                    case 'ArrowLeft':
+                        this.player.x = Math.max(0, this.player.x - moveSpeed);
+                        break;
+                    case 'ArrowRight':
+                        this.player.x = Math.min(this.width - this.player.width, this.player.x + moveSpeed);
+                        break;
+                    case 'ArrowUp':
+                        this.player.y = Math.max(0, this.player.y - moveSpeed);
+                        break;
+                    case 'ArrowDown':
+                        this.player.y = Math.min(this.height - this.player.height, this.player.y + moveSpeed);
+                        break;
+                }
+            }
+
+            resize(width, height) {
+                this.init(width, height);
+            }
+        }
+
+        // 弹球
+        class PongGame {
+            constructor(params) {
+                this.params = params;
+                this.paddle1 = {};
+                this.paddle2 = {};
+                this.ball = {};
+                this.score1 = 0;
+                this.score2 = 0;
+                this.gameOver = false;
+            }
+
+            init(width, height) {
+                this.width = width;
+                this.height = height;
+                this.paddle1 = {
+                    x: 30,
+                    y: height / 2 - 40,
+                    width: 15,
+                    height: 80
+                };
+                this.paddle2 = {
+                    x: width - 45,
+                    y: height / 2 - 40,
+                    width: 15,
+                    height: 80,
+                    speed: 4
+                };
+                this.ball = {
+                    x: width / 2,
+                    y: height / 2,
+                    radius: 10,
+                    dx: 5,
+                    dy: 3
+                };
+                this.score1 = 0;
+                this.score2 = 0;
+                this.gameOver = false;
+            }
+
+            update() {
+                if (this.gameOver) return;
+
+                this.ball.x += this.ball.dx;
+                this.ball.y += this.ball.dy;
+
+                // 墙壁碰撞
+                if (this.ball.y - this.ball.radius < 0 || this.ball.y + this.ball.radius > this.height) {
+                    this.ball.dy = -this.ball.dy;
+                }
+
+                // 挡板1碰撞
+                if (this.ball.x - this.ball.radius < this.paddle1.x + this.paddle1.width &&
+                    this.ball.x + this.ball.radius > this.paddle1.x &&
+                    this.ball.y > this.paddle1.y && this.ball.y < this.paddle1.y + this.paddle1.height) {
+                    this.ball.dx = Math.abs(this.ball.dx);
+                    this.ball.dx *= 1.05;
+                }
+
+                // 挡板2碰撞（AI）
+                if (this.ball.x + this.ball.radius > this.paddle2.x &&
+                    this.ball.x - this.ball.radius < this.paddle2.x + this.paddle2.width &&
+                    this.ball.y > this.paddle2.y && this.ball.y < this.paddle2.y + this.paddle2.height) {
+                    this.ball.dx = -Math.abs(this.ball.dx);
+                    this.ball.dx *= 1.05;
+                }
+
+                // AI控制
+                const targetY = this.ball.y - this.paddle2.height / 2;
+                if (this.paddle2.y + this.paddle2.height / 2 < targetY) {
+                    this.paddle2.y += this.paddle2.speed;
+                } else {
+                    this.paddle2.y -= this.paddle2.speed;
+                }
+                this.paddle2.y = Math.max(0, Math.min(this.height - this.paddle2.height, this.paddle2.y));
+
+                // 得分
+                if (this.ball.x < 0) {
+                    this.score2++;
+                    this.resetBall();
+                }
+                if (this.ball.x > this.width) {
+                    this.score1++;
+                    this.resetBall();
+                }
+
+                if (this.score1 >= 10 || this.score2 >= 10) {
+                    this.gameOver = true;
+                }
+            }
+
+            resetBall() {
+                this.ball.x = this.width / 2;
+                this.ball.y = this.height / 2;
+                this.ball.dx = (Math.random() > 0.5 ? 1 : -1) * 5;
+                this.ball.dy = (Math.random() - 0.5) * 6;
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = '#0a0a15';
+                ctx.fillRect(0, 0, this.width, this.height);
+
+                // 中线
+                ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+                ctx.setLineDash([10, 10]);
+                ctx.beginPath();
+                ctx.moveTo(this.width / 2, 0);
+                ctx.lineTo(this.width / 2, this.height);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // 挡板1（玩家）
+                ctx.fillStyle = this.params.color || '#2ecc71';
+                ctx.fillRect(this.paddle1.x, this.paddle1.y, this.paddle1.width, this.paddle1.height);
+
+                // 挡板2（AI）
+                ctx.fillStyle = '#e74c3c';
+                ctx.fillRect(this.paddle2.x, this.paddle2.y, this.paddle2.width, this.paddle2.height);
+
+                // 球
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(this.ball.x, this.ball.y, this.ball.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 分数
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 40px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.score1, this.width / 4, 60);
+                ctx.fillText(this.score2, this.width * 3 / 4, 60);
+                ctx.textAlign = 'left';
+
+                if (this.gameOver) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.fillRect(0, 0, this.width, this.height);
+                    ctx.fillStyle = this.score1 >= 10 ? this.params.color || '#2ecc71' : '#e74c3c';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(this.score1 >= 10 ? '你赢了!' : 'AI赢了!', this.width/2, this.height/2);
+                    ctx.textAlign = 'left';
+                }
+            }
+
+            handleKey(key) {
+                if (this.gameOver) return;
+                const moveSpeed = 25;
+                switch(key) {
+                    case 'ArrowLeft':
+                    case 'ArrowUp':
+                        this.paddle1.y = Math.max(0, this.paddle1.y - moveSpeed);
+                        break;
+                    case 'ArrowRight':
+                    case 'ArrowDown':
+                        this.paddle1.y = Math.min(this.height - this.paddle1.height, this.paddle1.y + moveSpeed);
+                        break;
+                }
+            }
+
+            resize(width, height) {
+                this.init(width, height);
+            }
+        }
+
+        // 跳跃游戏
+        class JumpingGame {
+            constructor(params) {
+                this.params = params;
+                this.player = {};
+                this.obstacles = [];
+                this.score = 0;
+                this.speed = 6;
+                this.gameOver = false;
+                this.groundY = 0;
+            }
+
+            init(width, height) {
+                this.width = width;
+                this.height = height;
+                this.groundY = height - 60;
+                this.player = {
+                    x: 80,
+                    y: this.groundY - 50,
+                    width: 40,
+                    height: 50,
+                    dy: 0,
+                    jumpPower: -15,
+                    gravity: 0.8,
+                    onGround: true
+                };
+                this.obstacles = [];
+                this.score = 0;
+                this.speed = this.params.speed === 'fast' ? 10 : this.params.speed === 'slow' ? 5 : 7;
+                this.gameOver = false;
+                this.lastObstacle = 0;
+            }
+
+            update() {
+                if (this.gameOver) return;
+
+                this.score++;
+
+                // 玩家物理
+                if (!this.player.onGround) {
+                    this.player.dy += this.player.gravity;
+                    this.player.y += this.player.dy;
+                }
+
+                if (this.player.y >= this.groundY - this.player.height) {
+                    this.player.y = this.groundY - this.player.height;
+                    this.player.dy = 0;
+                    this.player.onGround = true;
+                }
+
+                // 生成障碍物
+                const now = Date.now();
+                if (now - this.lastObstacle > 1500 + Math.random() * 1000) {
+                    const height = 30 + Math.random() * 40;
+                    this.obstacles.push({
+                        x: this.width,
+                        y: this.groundY - height,
+                        width: 25 + Math.random() * 15,
+                        height: height
+                    });
+                    this.lastObstacle = now;
+                }
+
+                // 更新障碍物
+                this.obstacles.forEach(obs => {
+                    obs.x -= this.speed;
+                });
+
+                this.obstacles = this.obstacles.filter(obs => obs.x + obs.width > 0);
+
+                // 碰撞检测
+                this.obstacles.forEach(obs => {
+                    if (this.player.x < obs.x + obs.width &&
+                        this.player.x + this.player.width > obs.x &&
+                        this.player.y < obs.y + obs.height &&
+                        this.player.y + this.player.height > obs.y) {
+                        this.gameOver = true;
+                    }
+                });
+            }
+
+            jump() {
+                if (this.player.onGround && !this.gameOver) {
+                    this.player.dy = this.player.jumpPower;
+                    this.player.onGround = false;
+                }
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = '#87CEEB';
+                ctx.fillRect(0, 0, this.width, this.height);
+
+                // 地面
+                ctx.fillStyle = '#228B22';
+                ctx.fillRect(0, this.groundY, this.width, this.height - this.groundY);
+
+                // 障碍物
+                ctx.fillStyle = '#8B4513';
+                this.obstacles.forEach(obs => {
+                    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                });
+
+                // 玩家
+                ctx.fillStyle = this.params.color || '#FF6B6B';
+                ctx.fillRect(this.player.x, this.player.y, this.player.width, this.player.height);
+                // 眼睛
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(this.player.x + 25, this.player.y + 10, 8, 8);
+
+                // 分数
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 24px sans-serif';
+                ctx.fillText(`得分: ${Math.floor(this.score / 10)}`, 20, 40);
+
+                if (this.gameOver) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                    ctx.fillRect(0, 0, this.width, this.height);
+                    ctx.fillStyle = '#e94560';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('游戏结束!', this.width/2, this.height/2);
+                    ctx.font = '20px sans-serif';
+                    ctx.fillText('点击或按空格重新开始', this.width/2, this.height/2 + 40);
+                    ctx.textAlign = 'left';
+                }
+            }
+
+            handleKey(key) {
+                if (key === ' ' || key === 'ArrowUp' || key === 'ArrowDown') {
+                    this.jump();
+                }
+            }
+
+            resize(width, height) {
+                this.init(width, height);
+            }
+        }
+
+        // 宝石消除
+        class Match3Game {
+            constructor(params) {
+                this.params = params;
+                this.grid = [];
+                this.selected = null;
+                this.score = 0;
+                this.animating = false;
+                this.rows = 8;
+                this.cols = 8;
+                this.colors = ['#e94560', '#2ecc71', '#3498db', '#f1c40f', '#9b59b6'];
+            }
+
+            init(width, height) {
+                this.width = width;
+                this.height = height;
+                this.cellSize =(Math.min(width, Math.floor height) / this.rows) - 2;
+                this.offsetX = (width - this.cols * this.cellSize) / 2;
+                this.offsetY = (height - this.rows * this.cellSize) / 2;
+
+                this.grid = [];
+                for (let r = 0; r < this.rows; r++) {
+                    this.grid[r] = [];
+                    for (let c = 0; c < this.cols; c++) {
+                        this.grid[r][c] = this.getRandomGem(r, c);
+                    this.score =  }
+                }
+               0;
+                this.selected = null;
+                this.animating = false;
+            }
+
+            getRandomGem(row, col) {
+                let gem;
+                do {
+                    gem = Math.floor(Math.random() * this.colors.length);
+                } while (this.wouldMatch(row, col, gem));
+                return gem;
+            }
+
+            wouldMatch(row, col, gem) {
+                if (col >= 2 && this.grid[row][col-1] === gem && this.grid[row][col-2] === gem) return true;
+                if (row >= 2 && this.grid[row-1] && this.grid[row-2] && this.grid[row-1][col] === gem && this.grid[row-2][col] === gem) return true;
+                return false;
+            }
+
+            update() {
+                if (this.animating) return;
+
+                // 检查匹配
+                const matches = this.findMatches();
+                if (matches.length > 0) {
+                    this.animating = true;
+                    setTimeout(() => {
+                        this.removeMatches(matches);
+                        this.dropGems();
+                        this.animating = false;
+                    }, 300);
+                }
+            }
+
+            findMatches() {
+                const matches = [];
+                // 横向
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols - 2; c++) {
+                        const gem = this.grid[r][c];
+                        if (gem !== -1 && gem === this.grid[r][c+1] && gem === this.grid[r][c+2]) {
+                            matches.push({r, c}, {r, c: c+1}, {r, c: c+2});
+                        }
+                    }
+                }
+                // 纵向
+                for (let c = 0; c < this.cols; c++) {
+                    for (let r = 0; r < this.rows - 2; r++) {
+                        const gem = this.grid[r][c];
+                        if (gem !== -1 && gem === this.grid[r+1][c] && gem === this.grid[r+2][c]) {
+                            matches.push({r, c}, {r: r+1, c}, {r: r+2, c});
+                        }
+                    }
+                }
+                return matches;
+            }
+
+            removeMatches(matches) {
+                const unique = new Set(matches.map(m => `${m.r},${m.c}`));
+                this.score += unique.size * 10;
+                unique.forEach(key => {
+                    const [r, c] = key.split(',').map(Number);
+                    this.grid[r][c] = -1;
+                });
+            }
+
+            dropGems() {
+                for (let c = 0; c < this.cols; c++) {
+                    let empty = 0;
+                    for (let r = this.rows - 1; r >= 0; r--) {
+                        if (this.grid[r][c] === -1) {
+                            empty++;
+                        } else if (empty > 0) {
+                            this.grid[r + empty][c] = this.grid[r][c];
+                            this.grid[r][c] = -1;
+                        }
+                    }
+                    for (let r = 0; r < empty; r++) {
+                        this.grid[r][c] = Math.floor(Math.random() * this.colors.length);
+                    }
+                }
+            }
+
+            handleClick(x, y) {
+                if (this.animating) return;
+
+                const c = Math.floor((x - this.offsetX) / this.cellSize);
+                const r = Math.floor((y - this.offsetY) / this.cellSize);
+
+                if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) return;
+
+                if (!this.selected) {
+                    this.selected = {r, c};
+                } else {
+                    const dr = Math.abs(this.selected.r - r);
+                    const dc = Math.abs(this.selected.c - c);
+
+                    if ((dr === 1 && dc === 0) || (dr === 0 && dc === 1)) {
+                        // 交换
+                        const temp = this.grid[this.selected.r][this.selected.c];
+                        this.grid[this.selected.r][this.selected.c] = this.grid[r][c];
+                        this.grid[r][c] = temp;
+
+                        if (this.findMatches().length === 0) {
+                            // 换回来
+                            const temp2 = this.grid[this.selected.r][this.selected.c];
+                            this.grid[this.selected.r][this.selected.c] = this.grid[r][c];
+                            this.grid[r][c] = temp2;
+                        }
+                    }
+                    this.selected = null;
+                }
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = '#0a0a15';
+                ctx.fillRect(0, 0, this.width, this.height);
+
+                // 背景格子
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const x = this.offsetX + c * this.cellSize;
+                        const y = this.offsetY + r * this.cellSize;
+                        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+                        ctx.fillRect(x, y, this.cellSize - 2, this.cellSize - 2);
+                    }
+                }
+
+                // 宝石
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const gem = this.grid[r][c];
+                        if (gem === -1) continue;
+
+                        const x = this.offsetX + c * this.cellSize;
+                        const y = this.offsetY + r * this.cellSize;
+
+                        ctx.fillStyle = this.colors[gem];
+                        ctx.beginPath();
+                        ctx.arc(x + this.cellSize/2, y + this.cellSize/2, this.cellSize/2 - 4, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // 选中效果
+                        if (this.selected && this.selected.r === r && this.selected.c === c) {
+                            ctx.strokeStyle = '#fff';
+                            ctx.lineWidth = 3;
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                // 分数
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 24px sans-serif';
+                ctx.fillText(`得分: ${this.score}`, 20, 40);
+            }
+
+            resize(width, height) {
+                this.init(width, height);
+            }
+        }
+
+        // 迷宫游戏
+        class MazeGame {
+            constructor(params) {
+                this.params = params;
+                this.player = {};
+                this.maze = [];
+                this.cellSize = 30;
+                this.cols = 15;
+                this.rows = 15;
+                this.gameOver = false;
+                this.win = false;
+            }
+
+            init(width, height) {
+                this.width = width;
+                this.height = height;
+                this.cellSize = Math.floor(Math.min(width, height) / this.cols) - 2;
+                this.offsetX = (width - this.cols * this.cellSize) / 2;
+                this.offsetY = (height - this.rows * this.cellSize) / 2;
+
+                this.generateMaze();
+                this.player = { x: 0, y: 0 };
+                this.gameOver = false;
+                this.win = false;
+            }
+
+            generateMaze() {
+                // 简单迷宫生成
+                this.maze = Array(this.rows).fill(null).map(() => Array(this.cols).fill(1));
+
+                // 深度优先搜索生成迷宫
+                const stack = [];
+                const start = { x: 0, y: 0 };
+                this.maze[0][0] = 0;
+                stack.push(start);
+
+                while (stack.length > 0) {
+                    const current = stack[stack.length - 1];
+                    const neighbors = this.getUnvisitedNeighbors(current.x, current.y);
+
+                    if (neighbors.length > 0) {
+                        const next = neighbors[Math.floor(Math.random() * neighbors.length)];
+                        // 打通墙壁
+                        const wallX = current.x + (next.x - current.x) / 2;
+                        const wallY = current.y + (next.y - current.y) / 2;
+                        this.maze[wallY][wallX] = 0;
+                        this.maze[next.y][next.x] = 0;
+                        stack.push(next);
+                    } else {
+                        stack.pop();
+                    }
+                }
+
+                // 确保终点可到达
+                this.maze[this.rows-1][this.cols-1] = 0;
+            }
+
+            getUnvisitedNeighbors(x, y) {
+                const neighbors = [];
+                const directions = [
+                    { x: 0, y: -2 }, { x: 0, y: 2 },
+                    { x: -2, y: 0 }, { x: 2, y: 0 }
+                ];
+
+                for (const dir of directions) {
+                    const nx = x + dir.x;
+                    const ny = y + dir.y;
+                    if (nx >= 0 && nx < this.cols && ny >= 0 && ny < this.rows && this.maze[ny][nx] === 1) {
+                        neighbors.push({ x: nx, y: ny });
+                    }
+                }
+                return neighbors;
+            }
+
+            update() {
+                if (this.win) return;
+
+                if (this.player.x === this.cols - 1 && this.player.y === this.rows - 1) {
+                    this.win = true;
+                }
+            }
+
+            move(dx, dy) {
+                const newX = this.player.x + dx;
+                const newY = this.player.y + dy;
+
+                if (newX >= 0 && newX < this.cols && newY >= 0 && newY < this.rows) {
+                    if (this.maze[newY][newX] === 0) {
+                        this.player.x = newX;
+                        this.player.y = newY;
+                    }
+                }
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = '#0a0a15';
+                ctx.fillRect(0, 0, this.width, this.height);
+
+                // 迷宫
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const x = this.offsetX + c * this.cellSize;
+                        const y = this.offsetY + r * this.cellSize;
+                        if (this.maze[r][c] === 1) {
+                            ctx.fillStyle = '#34495e';
+                            ctx.fillRect(x, y, this.cellSize, this.cellSize);
+                        }
+                    }
+                }
+
+                // 终点
+                const endX = this.offsetX + (this.cols - 1) * this.cellSize;
+                const endY = this.offsetY + (this.rows - 1) * this.cellSize;
+                ctx.fillStyle = '#2ecc71';
+                ctx.fillRect(endX + 5, endY + 5, this.cellSize - 10, this.cellSize - 10);
+
+                // 玩家
+                const px = this.offsetX + this.player.x * this.cellSize;
+                const py = this.offsetY + this.player.y * this.cellSize;
+                ctx.fillStyle = this.params.color || '#e94560';
+                ctx.beginPath();
+                ctx.arc(px + this.cellSize/2, py + this.cellSize/2, this.cellSize/2 - 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 提示文字
+                ctx.fillStyle = '#fff';
+                ctx.font = '16px sans-serif';
+                ctx.fillText('找到绿色的出口!', this.offsetX, 30);
+
+                if (this.win) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.fillRect(0, 0, this.width, this.height);
+                    ctx.fillStyle = '#2ecc71';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('恭喜通关!', this.width/2, this.height/2);
+                    ctx.textAlign = 'left';
+                }
+            }
+
+            handleKey(key) {
+                if (this.win) return;
+                switch(key) {
+                    case 'ArrowUp': this.move(0, -1); break;
+                    case 'ArrowDown': this.move(0, 1); break;
+                    case 'ArrowLeft': this.move(-1, 0); break;
+                    case 'ArrowRight': this.move(1, 0); break;
+                }
+            }
+
+            resize(width, height) {
+                this.init(width, height);
+            }
+        }
+
+        // 吃豆人
+        class PacmanGame {
+            constructor(params) {
+                this.params = params;
+                this.player = {};
+                this.dots = [];
+                this.ghosts = [];
+                this.score = 0;
+                this.gameOver = false;
+                this.win = false;
+                this.dirs = { x: 0, y: 0 };
+                this.nextDir = { x: 0, y: 0 };
+            }
+
+            init(width, height) {
+                this.width = width;
+                this.height = height;
+                this.cellSize = Math.floor(Math.min(width, height) / 21);
+                this.cols = 21;
+                this.rows = 21;
+                this.offsetX = (width - this.cols * this.cellSize) / 2;
+                this.offsetY = (height - this.rows * this.cellSize) / 2;
+
+                // 简单地图
+                this.map = [
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1],
+                    [1,0,1,1,1,1,0,1,1,0,1,0,1,1,0,1,1,1,1,0,1],
+                    [1,0,1,1,1,1,0,1,1,0,1,0,1,1,0,1,1,1,1,0,1],
+                    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                    [1,0,1,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,1,0,1],
+                    [1,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,1],
+                    [1,1,1,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,1,1,1],
+                    [1,1,1,1,1,1,0,1,0,0,0,0,0,1,0,1,1,1,1,1,1],
+                    [1,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1],
+                    [1,1,1,1,1,1,0,1,0,1,0,1,0,1,0,1,1,1,1,1,1],
+                    [1,1,1,1,1,1,0,1,0,0,0,0,0,1,0,1,1,1,1,1,1],
+                    [1,1,1,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,1],
+                    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                    [1,0,1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,1,0,1],
+                    [1,0,0,0,1,1,0,0,0,0,1,0,0,0,0,1,1,0,0,0,1],
+                    [1,1,1,0,1,1,0,1,1,0,1,0,1,1,0,1,1,0,1,1,1],
+                    [1,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,1],
+                    [1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1],
+                    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+                ];
+
+                this.player = { x: 10, y: 15 };
+                this.dots = [];
+                this.score = 0;
+                this.gameOver = false;
+                this.win = false;
+                this.dirs = { x: 0, y: 0 };
+                this.nextDir = { x: 0, y: 0 };
+
+                // 收集豆子
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        if (this.map[r][c] === 0) {
+                            this.dots.push({ x: c, y: r, eaten: false });
+                        }
+                    }
+                }
+
+                // 幽灵
+                this.ghosts = [
+                    { x: 9, y: 9, color: '#ff0000', dx: 0, dy: -1 },
+                    { x: 10, y: 9, color: '#ffb8ff', dx: 0, dy: 1 },
+                    { x: 9, y: 8, color: '#00ffff', dx: 1, dy: 0 },
+                    { x: 10, y: 8, color: '#ffb852', dx: -1, dy: 0 }
+                ];
+            }
+
+            update() {
+                if (this.gameOver || this.win) return;
+
+                // 玩家移动
+                if (this.canMove(this.player.x, this.player.y, this.nextDir)) {
+                    this.dirs = { ...this.nextDir };
+                }
+
+                if (this.canMove(this.player.x, this.player.y, this.dirs)) {
+                    this.player.x += this.dirs.x;
+                    this.player.y += this.dirs.y;
+                }
+
+                // 吃豆子
+                this.dots.forEach(dot => {
+                    if (!dot.eaten && dot.x === this.player.x && dot.y === this.player.y) {
+                        dot.eaten = true;
+                        this.score += 10;
+                    }
+                });
+
+                // 检查胜利
+                if (this.dots.every(d => d.eaten)) {
+                    this.win = true;
+                }
+
+                // 幽灵移动
+                this.ghosts.forEach(ghost => {
+                    if (Math.random() < 0.05) {
+                        const dirs = [{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0}];
+                        const validDirs = dirs.filter(d => this.canMove(ghost.x, ghost.y, d));
+                        if (validDirs.length > 0) {
+                            const newDir = validDirs[Math.floor(Math.random() * validDirs.length)];
+                            ghost.dx = newDir.x;
+                            ghost.dy = newDir.y;
+                        }
+                    }
+                    if (this.canMove(ghost.x, ghost.y, { x: ghost.dx, y: ghost.dy })) {
+                        ghost.x += ghost.dx;
+                        ghost.y += ghost.dy;
+                    }
+
+                    // 碰撞检测
+                    if (ghost.x === this.player.x && ghost.y === this.player.y) {
+                        this.gameOver = true;
+                    }
+                });
+            }
+
+            canMove(x, y, dir) {
+                const nx = x + dir.x;
+                const ny = y + dir.y;
+                if (nx < 0 || nx >= this.cols || ny < 0 || ny >= this.rows) return false;
+                return this.map[ny][nx] === 0;
+            }
+
+            handleKey(key) {
+                if (this.gameOver || this.win) return;
+                const keyDirs = {
+                    'ArrowUp': { x: 0, y: -1 },
+                    'ArrowDown': { x: 0, y: 1 },
+                    'ArrowLeft': { x: -1, y: 0 },
+                    'ArrowRight': { x: 1, y: 0 }
+                };
+                if (keyDirs[key]) {
+                    this.nextDir = keyDirs[key];
+                }
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = '#0a0a15';
+                ctx.fillRect(0, 0, this.width, this.height);
+
+                const cs = this.cellSize;
+
+                // 地图
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const x = this.offsetX + c * cs;
+                        const y = this.offsetY + r * cs;
+                        if (this.map[r][c] === 1) {
+                            ctx.fillStyle = '#1919a6';
+                            ctx.fillRect(x, y, cs, cs);
+                        }
+                    }
+                }
+
+                // 豆子
+                ctx.fillStyle = '#ffb897';
+                this.dots.forEach(dot => {
+                    if (!dot.eaten) {
+                        const x = this.offsetX + dot.x * cs + cs/2;
+                        const y = this.offsetY + dot.y * cs + cs/2;
+                        ctx.beginPath();
+                        ctx.arc(x, y, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                });
+
+                // 幽灵
+                this.ghosts.forEach(ghost => {
+                    const x = this.offsetX + ghost.x * cs;
+                    const y = this.offsetY + ghost.y * cs;
+                    ctx.fillStyle = ghost.color;
+                    ctx.beginPath();
+                    ctx.arc(x + cs/2, y + cs/2, cs/2 - 2, Math.PI, 0);
+                    ctx.lineTo(x + cs - 2, y + cs);
+                    ctx.lineTo(x + 2, y + cs);
+                    ctx.fill();
+                });
+
+                // 玩家
+                const px = this.offsetX + this.player.x * cs;
+                const py = this.offsetY + this.player.y * cs;
+                ctx.fillStyle = '#ffff00';
+                ctx.beginPath();
+                const angle = this.dirs.x === 1 ? 0 : this.dirs.x === -1 ? Math.PI :
+                              this.dirs.y === 1 ? Math.PI/2 : -Math.PI/2;
+                ctx.arc(px + cs/2, py + cs/2, cs/2 - 2, angle + 0.2, angle + Math.PI - 0.2);
+                ctx.lineTo(px + cs/2, py + cs/2);
+                ctx.fill();
+
+                // 分数
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.fillText(`得分: ${this.score}`, 20, 35);
+
+                if (this.gameOver) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.fillRect(0, 0, this.width, this.height);
+                    ctx.fillStyle = '#e94560';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('游戏结束!', this.width/2, this.height/2);
+                    ctx.textAlign = 'left';
+                }
+
+                if (this.win) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.fillRect(0, 0, this.width, this.height);
+                    ctx.fillStyle = '#2ecc71';
+                    ctx.font = 'bold 40px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('恭喜通关!', this.width/2, this.height/2);
+                    ctx.textAlign = 'left';
+                }
+            }
+
+            resize(width, height) {
+                this.init(width, height);
+            }
+        }
+
+        // ==================== 初始化和控制 ====================
+
+        // 键盘控制
+        document.addEventListener('keydown', (e) => {
+            if (GameEngine.gameState !== 'playing') return;
+
+            const key = e.key;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(key)) {
+                e.preventDefault();
+
+                if (GameEngine.currentGame && GameEngine.currentGame.handleKey) {
+                    GameEngine.currentGame.handleKey(key);
+                }
+            }
+        });
+
+        // 触摸控制
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        });
+
+        document.addEventListener('touchend', (e) => {
+            if (GameEngine.gameState !== 'playing') return;
+
+            const touchEndX = e.changedTouches[0].clientX;
+            const touchEndY = e.changedTouches[0].clientY;
+            const dx = touchEndX - touchStartX;
+            const dy = touchEndY - touchStartY;
+
+            // 点击
+            if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+                // 如果是跳跃游戏，点击=跳跃
+                if (GameEngine.currentGame && GameEngine.currentGame.jump) {
+                    GameEngine.currentGame.jump();
+                }
+                return;
+            }
+
+            // 滑动
+            if (GameEngine.currentGame && GameEngine.currentGame.handleTouch) {
+                GameEngine.currentGame.handleTouch(dx, dy);
+            }
+        });
+
+        // 生成游戏
+        function generateGame() {
+            const input = document.getElementById('gameInput');
+            const description = input.value.trim();
+
+            if (!description) {
+                input.focus();
+                return;
+            }
+
+            GameEngine.generateGame(description);
+        }
+
+        // 提示词点击
+        function setTip(text) {
+            document.getElementById('gameInput').value = text;
+            generateGame();
+        }
+
+        // 重新开始
+        function restartGame() {
+            GameEngine.restartGame();
+        }
+
+        // 新游戏
+        function newGame() {
+            GameEngine.newGame();
+        }
+
+        // 回车生成
+        document.getElementById('gameInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                generateGame();
+            }
+        });
+
+        // 页面加载完成
+        window.addEventListener('load', () => {
+            GameEngine.init();
+        });
+    </script>
+</body>
+</html>

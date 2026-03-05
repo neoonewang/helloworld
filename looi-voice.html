@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOOI - 语音交互</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: #111317;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #1a1c22 0%, #111317 100%);
+            z-index: 0;
+        }
+
+        .background::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at center, rgba(100, 103, 105, 0.08) 0%, transparent 60%);
+            animation: pulse-bg 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse-bg {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        .tips-bar {
+            position: absolute;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(270deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.8) 100%);
+            padding: 10px 20px;
+            padding-right: 30px;
+            border-radius: 20px;
+            box-shadow: 0 0 0 0.3px rgba(166, 166, 166, 0.93), 0 0 2px 0 rgba(0, 0, 0, 0.6), inset 0 0 4px 0 #323436;
+            z-index: 10;
+        }
+
+        .looi-icon {
+            width: 34px;
+            height: 34px;
+            position: relative;
+        }
+
+        .looi-icon svg {
+            position: absolute;
+        }
+
+        .looi-icon .face {
+            top: 2.68px;
+            left: 1.5px;
+        }
+
+        .looi-icon .antenna {
+            top: -0.81px;
+            left: -0.35px;
+        }
+
+        .looi-icon .eye {
+            top: 0.98px;
+            left: 1.35px;
+            mix-blend-mode: screen;
+        }
+
+        .tips-text {
+            color: #888;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 24px;
+            height: 24px;
+            background: #655859;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 20;
+            box-shadow: 0 0 0 0.225px rgba(166, 166, 166, 0.93), 0 0 1.5px 0 rgba(0, 0, 0, 0.6);
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            background: #7a6a6b;
+            transform: scale(1.1);
+        }
+
+        .close-btn svg {
+            width: 12px;
+            height: 12px;
+            fill: #666;
+        }
+
+        .main-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            z-index: 5;
+        }
+
+        .looi-avatar {
+            width: 120px;
+            height: 120px;
+            position: relative;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .looi-avatar .outer-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid rgba(155, 89, 182, 0.3);
+            animation: ripple 2s ease-out infinite;
+        }
+
+        .looi-avatar .outer-ring:nth-child(2) { animation-delay: 0.5s; }
+        .looi-avatar .outer-ring:nth-child(3) { animation-delay: 1s; }
+
+        @keyframes ripple {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        .looi-avatar .face {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 55px;
+            background: linear-gradient(145deg, #9b59b6, #8e44ad);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(155, 89, 182, 0.4);
+        }
+
+        .looi-avatar .eyes {
+            display: flex;
+            gap: 15px;
+        }
+
+        .looi-avatar .eye {
+            width: 12px;
+            height: 14px;
+            background: #fff;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .looi-avatar .eye::after {
+            content: '';
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #111;
+            border-radius: 50%;
+            top: 4px;
+            left: 3px;
+        }
+
+        .looi-avatar .mouth {
+            position: absolute;
+            bottom: 25px;
+            width: 20px;
+            height: 8px;
+            background: #111;
+            border-radius: 0 0 10px 10px;
+        }
+
+        .listening-text {
+            font-family: 'Aldrich', sans-serif;
+            font-size: 24px;
+            color: #fff;
+            letter-spacing: 3px;
+            animation: pulse-text 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-text {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .sound-waves {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            height: 30px;
+        }
+
+        .sound-waves .bar {
+            width: 4px;
+            background: linear-gradient(180deg, #9b59b6, #f39c12);
+            border-radius: 2px;
+            animation: wave 1s ease-in-out infinite;
+        }
+
+        .sound-waves .bar:nth-child(1) { height: 10px; animation-delay: 0s; }
+        .sound-waves .bar:nth-child(2) { height: 20px; animation-delay: 0.1s; }
+        .sound-waves .bar:nth-child(3) { height: 30px; animation-delay: 0.2s; }
+        .sound-waves .bar:nth-child(4) { height: 20px; animation-delay: 0.3s; }
+        .sound-waves .bar:nth-child(5) { height: 10px; animation-delay: 0.4s; }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.5); }
+        }
+
+        @media (max-width: 480px) {
+            .tips-bar {
+                left: 20px;
+                right: 20px;
+                transform: none;
+                padding: 8px 15px;
+            }
+            .tips-text { font-size: 12px; }
+            .looi-avatar { width: 100px; height: 100px; }
+            .listening-text { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="background"></div>
+
+    <div class="close-btn">
+        <svg viewBox="0 0 24 24">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+        </svg>
+    </div>
+
+    <div class="tips-bar">
+        <div class="looi-icon">
+            <svg class="face" viewBox="0 0 21 19" width="20.915" height="19.069">
+                <ellipse cx="10.5" cy="9.5" rx="9" ry="8" fill="#9b59b6"/>
+            </svg>
+            <svg class="antenna" viewBox="0 0 18 21" width="18.07" height="20.505">
+                <ellipse cx="9" cy="10" rx="7" ry="9" fill="#9b59b6" transform="rotate(-23.62 9 10)"/>
+            </svg>
+            <svg class="eye" viewBox="0 0 16 18" width="15.587" height="17.687">
+                <ellipse cx="8" cy="9" rx="6" ry="7" fill="#e74c3c" transform="rotate(-23.62 8 9)"/>
+            </svg>
+        </div>
+        <span class="tips-text">到设置 > 控制打开「语音可打断」，说话即可打断LOOI</span>
+    </div>
+
+    <div class="main-content">
+        <div class="looi-avatar">
+            <div class="outer-ring"></div>
+            <div class="outer-ring"></div>
+            <div class="outer-ring"></div>
+            <div class="face">
+                <div class="eyes">
+                    <div class="eye"></div>
+                    <div class="eye"></div>
+                </div>
+                <div class="mouth"></div>
+            </div>
+        </div>
+
+        <div class="listening-text">Listening...</div>
+
+        <div class="sound-waves">
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+        </div>
+    </div>
+
+    <script>
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'zh-CN';
+
+            let isListening = true;
+
+            recognition.onresult = (event) => {
+                let finalTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    }
+                }
+                if (finalTranscript) {
+                    console.log('识别到:', finalTranscript);
+                    document.querySelector('.listening-text').textContent = finalTranscript;
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('语音识别错误:', event.error);
+            };
+
+            recognition.onend = () => {
+                if (isListening) recognition.start();
+            };
+
+            window.addEventListener('load', () => {
+                try { recognition.start(); } catch (e) { console.log('需要用户交互才能启动语音识别'); }
+            });
+
+            document.body.addEventListener('click', () => {
+                isListening = !isListening;
+                if (isListening) {
+                    recognition.start();
+                    document.querySelector('.listening-text').textContent = 'Listening...';
+                } else {
+                    recognition.stop();
+                    document.querySelector('.listening-text').textContent = 'Paused';
+                }
+            });
+        } else {
+            document.querySelector('.listening-text').textContent = '语音不可用';
+        }
+
+        document.querySelector('.close-btn').addEventListener('click', () => {
+            window.close();
+            document.body.style.display = 'none';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#111317"
+    tools:context=".MainActivity">
+
+    <com.xixi.battle.LooiFaceView
+        android:id="@+id/looiFace"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Expression name label -->
+    <TextView
+        android:id="@+id/expressionLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="50dp"
+        android:text="Normal"
+        android:textColor="#61e6f9"
+        android:textSize="28sp"
+        android:fontFamily="monospace"
+        android:shadowColor="#0100a5"
+        android:shadowRadius="10" />
+
+    <!-- Expression list -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:background="#80000000">
+
+        <!-- Expression counter -->
+        <TextView
+            android:id="@+id/expressionCounter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="1 / 25"
+            android:textColor="#61e6f9"
+            android:textSize="16sp"
+            android:layout_marginBottom="8dp" />
+
+        <!-- Navigation buttons -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center">
+
+            <Button
+                android:id="@+id/btnPrevious"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:text="Previous"
+                android:textColor="#111317"
+                android:backgroundTint="#61e6f9" />
+
+            <Button
+                android:id="@+id/btnRandom"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:text="Random"
+                android:textColor="#111317"
+                android:backgroundTint="#61e6f9" />
+
+            <Button
+                android:id="@+id/btnNext"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="Next"
+                android:textColor="#111317"
+                android:backgroundTint="#61e6f9" />
+
+        </LinearLayout>
+
+        <!-- Auto-play button -->
+        <Button
+            android:id="@+id/btnAutoPlay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Auto Play All Expressions"
+            android:textColor="#111317"
+            android:backgroundTint="#0100a5" />
+
+    </LinearLayout>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

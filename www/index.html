@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>西西大战极光</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 400px;
+            max-height: 600px;
+            background: linear-gradient(180deg, #2d1b4e 0%, #1a1a3e 50%, #16213e 100%);
+            border: 4px solid #6b5b95;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image:
+                radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+                radial-gradient(1px 1px at 90px 40px, #fff, transparent),
+                radial-gradient(2px 2px at 160px 120px, rgba(255,255,255,0.6), transparent),
+                radial-gradient(1px 1px at 230px 80px, #fff, transparent),
+                radial-gradient(2px 2px at 300px 150px, rgba(255,255,255,0.7), transparent),
+                radial-gradient(1px 1px at 350px 200px, #fff, transparent);
+            background-size: 400px 600px;
+            animation: starScroll 20s linear infinite;
+        }
+
+        @keyframes starScroll {
+            from { background-position: 0 0; }
+            to { background-position: 0 600px; }
+        }
+
+        .player {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 100px;
+            z-index: 50;
+        }
+
+        .player img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 0 15px #ff69b4);
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .enemy {
+            position: absolute;
+            width: 56px;
+            height: 70px;
+        }
+
+        .enemy img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 0 8px #00ff88);
+        }
+
+        .bullet {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            z-index: 40;
+        }
+
+        .bullet::before {
+            content: '💩';
+        }
+
+        .enemy-bullet {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            z-index: 35;
+        }
+
+        .enemy-bullet::before {
+            content: '💨';
+        }
+
+        .score-board {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #ff69b4;
+            font-size: 12px;
+            text-shadow: 2px 2px #000;
+            z-index: 100;
+        }
+
+        .score-board span {
+            color: #fff;
+        }
+
+        .lives {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            gap: 5px;
+            z-index: 100;
+        }
+
+        .heart {
+            width: 16px;
+            height: 16px;
+            background: #FF0000;
+            clip-path: polygon(50% 0%, 100% 35%, 100% 70%, 50% 100%, 0% 70%, 0% 35%);
+        }
+
+        .heart.empty {
+            background: #444;
+        }
+
+        .start-screen, .game-over-screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            color: #fff;
+        }
+
+        .title {
+            font-size: 20px;
+            color: #ff69b4;
+            text-shadow: 0 0 20px #ff69b4, 3px 3px #4a0080;
+            margin-bottom: 20px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .subtitle {
+            font-size: 10px;
+            color: #aaa;
+            margin-bottom: 40px;
+        }
+
+        .start-btn, .restart-btn {
+            padding: 15px 30px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            background: linear-gradient(180deg, #ff69b4, #ff1493);
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.1s;
+            border-radius: 4px;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .start-btn:hover, .restart-btn:hover {
+            transform: scale(1.1);
+            background: linear-gradient(180deg, #ff99cc, #ff1493);
+        }
+
+        .game-over-screen {
+            display: none;
+        }
+
+        .final-score {
+            font-size: 14px;
+            color: #ff69b4;
+            margin: 20px 0;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #666;
+            font-size: 8px;
+            text-align: center;
+            z-index: 100;
+        }
+
+        .xixi-avatar {
+            width: 120px;
+            height: 120px;
+            margin-bottom: 20px;
+            border-radius: 50%;
+            border: 3px solid #ff69b4;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .xixi-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .hit-flash {
+            animation: flash 0.1s ease-in-out;
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="stars"></div>
+
+        <div class="start-screen" id="startScreen">
+            <div class="xixi-avatar">
+                <img src="images/xixi.png" alt="西西">
+            </div>
+            <div class="title">西西大战极光</div>
+            <div class="subtitle">XIXI VS JIGUANG</div>
+            <button class="start-btn" onclick="startGame()">开始游戏</button>
+        </div>
+
+        <div class="game-over-screen" id="gameOverScreen">
+            <div class="title">游戏结束</div>
+            <div class="final-score">得分: <span id="finalScore">0</span></div>
+            <button class="restart-btn" onclick="restartGame()">再来一次</button>
+        </div>
+
+        <div class="score-board">SCORE: <span id="score">0</span></div>
+
+        <div class="lives" id="lives">
+            <div class="heart"></div>
+            <div class="heart"></div>
+            <div class="heart"></div>
+        </div>
+
+        <div class="player" id="player">
+            <img src="images/xixi.png" alt="西西">
+        </div>
+
+        <div class="controls">手指拖动移动 | 自动发射💩</div>
+    </div>
+
+    <script>
+        const gameContainer = document.getElementById('gameContainer');
+        const player = document.getElementById('player');
+        const scoreDisplay = document.getElementById('score');
+        const finalScoreDisplay = document.getElementById('finalScore');
+        const livesContainer = document.getElementById('lives');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+
+        let score = 0;
+        let lives = 3;
+        let gameRunning = false;
+        let playerX = 160;
+        let bullets = [];
+        let enemies = [];
+        let enemyBullets = [];
+        let lastShootTime = 0;
+        let gameStartTime = 0;
+        let spawnInterval = 1500;
+
+        // 音效系统
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+        }
+
+        function playShootSound() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function playEnemyShootSound() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.15);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.15);
+        }
+
+        function playHitSound() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+
+        function handleTouch(e) {
+            if (!gameRunning) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = gameContainer.getBoundingClientRect();
+            const touchX = touch.clientX - rect.left;
+            playerX = Math.max(0, Math.min(rect.width - 80, touchX - 40));
+        }
+
+        gameContainer.addEventListener('touchmove', handleTouch, { passive: false });
+
+        function startGame() {
+            initAudio();
+            startScreen.style.display = 'none';
+            gameRunning = true;
+            score = 0;
+            lives = 3;
+            gameStartTime = Date.now();
+            spawnInterval = 1500;
+            playerX = (gameContainer.offsetWidth - 80) / 2;
+            bullets = [];
+            enemies = [];
+            enemyBullets = [];
+            updateScore();
+            updateLives();
+            gameLoop();
+            spawnEnemies();
+            autoShoot();
+        }
+
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            enemies.forEach(e => e.element.remove());
+            bullets.forEach(b => b.element.remove());
+            enemyBullets.forEach(b => b.element.remove());
+            startGame();
+        }
+
+        function autoShoot() {
+            if (!gameRunning) return;
+            const now = Date.now();
+            if (now - lastShootTime > 500) {
+                shoot();
+                playShootSound();
+                lastShootTime = now;
+            }
+            setTimeout(autoShoot, 100);
+        }
+
+        function shoot() {
+            const bullet = document.createElement('div');
+            bullet.className = 'bullet';
+            bullet.style.left = (playerX + 28) + 'px';
+            bullet.style.top = '480px';
+            gameContainer.appendChild(bullet);
+            bullets.push({
+                element: bullet,
+                x: playerX + 28,
+                y: 480
+            });
+        }
+
+        function enemyShoot(enemy) {
+            const bullet = document.createElement('div');
+            bullet.className = 'enemy-bullet';
+            bullet.style.left = (enemy.x + 18) + 'px';
+            bullet.style.top = (enemy.y + 60) + 'px';
+            gameContainer.appendChild(bullet);
+            enemyBullets.push({
+                element: bullet,
+                x: enemy.x + 18,
+                y: enemy.y + 60
+            });
+            playEnemyShootSound();
+        }
+
+        let lastSpawnTime = 0;
+        function spawnEnemies() {
+            if (!gameRunning) return;
+
+            const now = Date.now();
+            const elapsed = (now - gameStartTime) / 1000;
+
+            // 随时间增加敌人生成速度
+            spawnInterval = Math.max(500, 1500 - elapsed * 30);
+
+            if (now - lastSpawnTime > spawnInterval) {
+                const enemy = document.createElement('div');
+                enemy.className = 'enemy';
+
+                // 随时间增加敌人发射概率
+                const shootChance = Math.min(0.5, elapsed * 0.01);
+                const canShoot = Math.random() < shootChance;
+
+                enemy.innerHTML = `<img src="images/jiguang.png" alt="极光">`;
+
+                const maxX = gameContainer.offsetWidth - 56;
+                const x = Math.random() * maxX;
+                enemy.style.left = x + 'px';
+                enemy.style.top = '-70px';
+                gameContainer.appendChild(enemy);
+
+                enemies.push({
+                    element: enemy,
+                    x: x,
+                    y: -70,
+                    speed: 2 + Math.random() * 2 + Math.min(elapsed * 0.1, 2),
+                    canShoot: canShoot,
+                    lastShootTime: 0
+                });
+
+                lastSpawnTime = now;
+            }
+
+            setTimeout(spawnEnemies, 100);
+        }
+
+        function updateLives() {
+            const hearts = livesContainer.querySelectorAll('.heart');
+            hearts.forEach((heart, i) => {
+                if (i >= lives) {
+                    heart.classList.add('empty');
+                } else {
+                    heart.classList.remove('empty');
+                }
+            });
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            player.style.left = playerX + 'px';
+
+            // 子弹移动
+            bullets.forEach((bullet, index) => {
+                bullet.y -= 8;
+                bullet.element.style.top = bullet.y + 'px';
+                if (bullet.y < -20) {
+                    bullet.element.remove();
+                    bullets.splice(index, 1);
+                }
+            });
+
+            // 敌人子弹移动
+            enemyBullets.forEach((bullet, index) => {
+                bullet.y += 6;
+                bullet.element.style.top = bullet.y + 'px';
+
+                // 敌人子弹击中玩家
+                if (Math.abs(bullet.x - playerX - 28) < 30 && Math.abs(bullet.y - 450) < 30) {
+                    bullet.element.remove();
+                    enemyBullets.splice(index, 1);
+                    lives--;
+                    playHitSound();
+                    player.classList.add('hit-flash');
+                    setTimeout(() => player.classList.remove('hit-flash'), 100);
+                    updateLives();
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+
+                if (bullet.y > 620) {
+                    bullet.element.remove();
+                    enemyBullets.splice(index, 1);
+                }
+            });
+
+            const now = Date.now();
+            enemies.forEach((enemy, eIndex) => {
+                enemy.y += enemy.speed;
+                enemy.element.style.top = enemy.y + 'px';
+
+                // 敌人发射子弹
+                if (enemy.canShoot && now - enemy.lastShootTime > 2000) {
+                    enemyShoot(enemy);
+                    enemy.lastShootTime = now;
+                }
+
+                // 子弹击中敌机
+                bullets.forEach((bullet, bIndex) => {
+                    if (Math.abs(bullet.x - enemy.x) < 30 && Math.abs(bullet.y - enemy.y) < 30) {
+                        enemy.element.remove();
+                        enemies.splice(eIndex, 1);
+                        bullet.element.remove();
+                        bullets.splice(bIndex, 1);
+                        score += 100;
+                        playHitSound();
+                        updateScore();
+                    }
+                });
+
+                // 敌机撞到玩家
+                if (Math.abs(playerX + 40 - enemy.x - 28) < 50 && Math.abs(480 - enemy.y) < 50) {
+                    enemy.element.remove();
+                    enemies.splice(eIndex, 1);
+                    lives--;
+                    playHitSound();
+                    updateLives();
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+
+                if (enemy.y > 620) {
+                    enemy.element.remove();
+                    enemies.splice(eIndex, 1);
+                }
+            });
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateScore() {
+            scoreDisplay.textContent = score;
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            finalScoreDisplay.textContent = score;
+            gameOverScreen.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>

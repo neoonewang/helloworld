@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>几维鸟飞机大战</title>
+    <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        .game-container {
+            position: relative;
+            width: 400px;
+            height: 600px;
+            background: linear-gradient(180deg, #0f0f23 0%, #1a1a3e 50%, #16213e 100%);
+            border: 4px solid #4a4a6a;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image:
+                radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+                radial-gradient(1px 1px at 90px 40px, #fff, transparent),
+                radial-gradient(2px 2px at 160px 120px, rgba(255,255,255,0.6), transparent);
+            background-size: 400px 600px;
+        }
+
+        .score-board {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #FFD700;
+            font-size: 12px;
+            text-shadow: 2px 2px #000;
+            z-index: 100;
+        }
+
+        .lives {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            gap: 5px;
+            z-index: 100;
+        }
+
+        .heart {
+            width: 16px;
+            height: 16px;
+            background: #FF0000;
+            clip-path: polygon(50% 0%, 100% 35%, 100% 70%, 50% 100%, 0% 70%, 0% 35%);
+        }
+
+        .player {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 48px;
+            height: 48px;
+        }
+
+        .kiwi-body {
+            position: relative;
+            width: 32px;
+            height: 28px;
+            background: #8B4513;
+            border-radius: 50% 50% 45% 45%;
+            margin: 0 auto;
+        }
+
+        .kiwi-body::before {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 20px;
+            background: #F5DEB3;
+            border-radius: 50%;
+            left: 4px;
+            top: 4px;
+        }
+
+        .kiwi-eye {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #000;
+            border-radius: 50%;
+            top: 18px;
+        }
+
+        .kiwi-eye.left { left: 12px; }
+        .kiwi-eye.right { right: 12px; }
+
+        .kiwi-eye::after {
+            content: '';
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #fff;
+            top: 1px;
+            left: 1px;
+        }
+
+        .kiwi-beak {
+            position: absolute;
+            width: 12px;
+            height: 8px;
+            background: #FF8C00;
+            left: 50%;
+            transform: translateX(-50%);
+            top: 26px;
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+        }
+
+        .kiwi-wing {
+            position: absolute;
+            width: 12px;
+            height: 16px;
+            background: #654321;
+            top: 16px;
+        }
+
+        .kiwi-wing.left { left: 0; }
+        .kiwi-wing.right { right: 0; }
+
+        .kiwi-feet {
+            position: absolute;
+            width: 20px;
+            height: 6px;
+            background: #FF8C00;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* 敌机 */
+        .enemy {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+        }
+
+        .cat-body {
+            width: 32px;
+            height: 24px;
+            background: #4a4a4a;
+            border-radius: 50% 50% 40% 40%;
+            position: relative;
+            margin: 0 auto;
+        }
+
+        .cat-ear {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-bottom: 10px solid #4a4a4a;
+            top: -8px;
+        }
+
+        .cat-ear.left { left: 2px; }
+        .cat-ear.right { right: 2px; }
+
+        .cat-eye {
+            position: absolute;
+            width: 6px;
+            height;
+            background:: 8px #FFD700;
+            top: 6px;
+        }
+
+        .cat-eye.left { left: 6px; }
+        .cat-eye.right { right: 6px; }
+
+        .cat-eye::after {
+            content: '';
+            position: absolute;
+            width: 2px;
+            height: 6px;
+            background: #000;
+            left: 2px;
+            top: 1px;
+        }
+
+        /* 子弹 */
+        .bullet {
+            position: absolute;
+            width: 6px;
+            height: 16px;
+            background: #00FF00;
+            border-radius: 3px;
+            box-shadow: 0 0 10px #00FF00;
+        }
+
+        /* 标题 */
+        .title {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            color: #FFD700;
+            text-shadow: 3px 3px #FF0000;
+            text-align: center;
+            line-height: 1.8;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #666;
+            font-size: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="stars"></div>
+
+        <div class="score-board">SCORE: <span>1250</span></div>
+
+        <div class="lives">
+            <div class="heart"></div>
+            <div class="heart"></div>
+        </div>
+
+        <!-- 玩家 -->
+        <div class="player">
+            <div class="kiwi-body">
+                <div class="kiwi-eye left"></div>
+                <div class="kiwi-eye right"></div>
+                <div class="kiwi-beak"></div>
+                <div class="kiwi-wing left"></div>
+                <div class="kiwi-wing right"></div>
+                <div class="kiwi-feet"></div>
+            </div>
+        </div>
+
+        <!-- 子弹 -->
+        <div class="bullet" style="left: 200px; top: 480px;"></div>
+        <div class="bullet" style="left: 220px; top: 460px;"></div>
+
+        <!-- 敌机 -->
+        <div class="enemy" style="left: 100px; top: 150px;">
+            <div class="cat-body">
+                <div class="cat-ear left"></div>
+                <div class="cat-ear right"></div>
+                <div class="cat-eye left"></div>
+                <div class="cat-eye right"></div>
+            </div>
+        </div>
+
+        <div class="enemy" style="left: 250px; top: 250px;">
+            <div class="cat-body">
+                <div class="cat-ear left"></div>
+                <div class="cat-ear right"></div>
+                <div class="cat-eye left"></div>
+                <div class="cat-eye right"></div>
+            </div>
+        </div>
+
+        <div class="enemy" style="left: 180px; top: 350px;">
+            <div class="cat-body">
+                <div class="cat-ear left"></div>
+                <div class="cat-ear right"></div>
+                <div class="cat-eye left"></div>
+                <div class="cat-eye right"></div>
+            </div>
+        </div>
+
+        <div class="title">几维鸟<br>飞机大战</div>
+
+        <div class="controls">← → 方向键移动 | 空格键射击</div>
+    </div>
+</body>
+</html>

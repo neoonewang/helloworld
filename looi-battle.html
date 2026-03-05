@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>机器人飞机大战</title>
+    <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            width: 400px;
+            height: 600px;
+            background: linear-gradient(180deg, #0f0f23 0%, #1a1a3e 50%, #16213e 100%);
+            border: 4px solid #4a4a6a;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        /* 星空背景 */
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image:
+                radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+                radial-gradient(1px 1px at 90px 40px, #fff, transparent),
+                radial-gradient(2px 2px at 160px 120px, rgba(255,255,255,0.6), transparent),
+                radial-gradient(1px 1px at 230px 80px, #fff, transparent),
+                radial-gradient(2px 2px at 300px 150px, rgba(255,255,255,0.7), transparent),
+                radial-gradient(1px 1px at 350px 200px, #fff, transparent);
+            background-size: 400px 600px;
+            animation: starScroll 20s linear infinite;
+        }
+
+        @keyframes starScroll {
+            from { background-position: 0 0; }
+            to { background-position: 0 600px; }
+        }
+
+        /* 机器人玩家 */
+        .player {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 84px;
+        }
+
+        .player img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 0 10px #00ffff);
+        }
+
+        /* 敌机 - 猫咪 */
+        .enemy {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+        }
+
+        .cat-body {
+            width: 32px;
+            height: 24px;
+            background: #4a4a4a;
+            border-radius: 50% 50% 40% 40%;
+            position: relative;
+        }
+
+        .cat-ear {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-bottom: 10px solid #4a4a4a;
+            top: -8px;
+        }
+
+        .cat-ear.left { left: 2px; }
+        .cat-ear.right { right: 2px; }
+
+        .cat-eye {
+            position: absolute;
+            width: 6px;
+            height: 8px;
+            background: #FFD700;
+            top: 6px;
+        }
+
+        .cat-eye.left { left: 6px; }
+        .cat-eye.right { right: 6px; }
+
+        .cat-eye::after {
+            content: '';
+            position: absolute;
+            width: 2px;
+            height: 6px;
+            background: #000;
+            left: 2px;
+            top: 1px;
+        }
+
+        .cat-whiskers {
+            position: absolute;
+            width: 100%;
+            top: 14px;
+        }
+
+        .whisker {
+            position: absolute;
+            width: 10px;
+            height: 2px;
+            background: #888;
+        }
+
+        .whisker.left-1 { left: -8px; transform: rotate(-10deg); }
+        .whisker.left-2 { left: -8px; top: 4px; transform: rotate(10deg); }
+        .whisker.right-1 { right: -8px; transform: rotate(10deg); }
+        .whisker.right-2 { right: -8px; top: 4px; transform: rotate(-10deg); }
+
+        /* 子弹 */
+        .bullet {
+            position: absolute;
+            width: 8px;
+            height: 20px;
+            background: linear-gradient(180deg, #00ffff, #0088ff);
+            border-radius: 4px;
+            box-shadow: 0 0 15px #00ffff;
+        }
+
+        /* 分数显示 */
+        .score-board {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #FFD700;
+            font-size: 12px;
+            text-shadow: 2px 2px #000;
+            z-index: 100;
+        }
+
+        .score-board span {
+            color: #fff;
+        }
+
+        /* 生命值 */
+        .lives {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            gap: 5px;
+            z-index: 100;
+        }
+
+        .heart {
+            width: 16px;
+            height: 16px;
+            background: #FF0000;
+            clip-path: polygon(50% 0%, 100% 35%, 100% 70%, 50% 100%, 0% 70%, 0% 35%);
+        }
+
+        .heart.empty {
+            background: #444;
+        }
+
+        /* 开始界面 */
+        .start-screen, .game-over-screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            color: #fff;
+        }
+
+        .title {
+            font-size: 18px;
+            color: #00ffff;
+            text-shadow: 0 0 20px #00ffff, 3px 3px #FF0000;
+            margin-bottom: 30px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .subtitle {
+            font-size: 10px;
+            color: #aaa;
+            margin-bottom: 40px;
+        }
+
+        .start-btn, .restart-btn {
+            padding: 15px 30px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            background: linear-gradient(180deg, #00ffff, #0088ff);
+            color: #000;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.1s;
+            border-radius: 4px;
+        }
+
+        .start-btn:hover, .restart-btn:hover {
+            transform: scale(1.1);
+            background: linear-gradient(180deg, #66ffff, #00aaff);
+        }
+
+        .game-over-screen {
+            display: none;
+        }
+
+        .final-score {
+            font-size: 14px;
+            color: #FFD700;
+            margin: 20px 0;
+        }
+
+        /* 控制提示 */
+        .controls {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #666;
+            font-size: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="stars"></div>
+
+        <!-- 开始界面 -->
+        <div class="start-screen" id="startScreen">
+            <div class="title">LOOI<br>机器人大战</div>
+            <div class="subtitle">LOOI ROBOT BATTLE</div>
+            <button class="start-btn" onclick="startGame()">开始游戏</button>
+        </div>
+
+        <!-- 游戏结束界面 -->
+        <div class="game-over-screen" id="gameOverScreen">
+            <div class="title">游戏结束</div>
+            <div class="final-score">得分: <span id="finalScore">0</span></div>
+            <button class="restart-btn" onclick="restartGame()">再来一次</button>
+        </div>
+
+        <!-- 分数 -->
+        <div class="score-board">SCORE: <span id="score">0</span></div>
+
+        <!-- 生命值 -->
+        <div class="lives" id="lives">
+            <div class="heart"></div>
+            <div class="heart"></div>
+            <div class="heart"></div>
+        </div>
+
+        <!-- 机器人玩家 -->
+        <div class="player" id="player">
+            <img src="https://www.figma.com/api/mcp/asset/95354408-1ea3-4a67-aab0-5797eca18f53" alt="LOOI Robot">
+        </div>
+
+        <div class="controls">← → 移动 | 空格：射击/开始/重来</div>
+    </div>
+
+    <script>
+        const gameContainer = document.querySelector('.game-container');
+        const player = document.getElementById('player');
+        const scoreDisplay = document.getElementById('score');
+        const finalScoreDisplay = document.getElementById('finalScore');
+        const livesContainer = document.getElementById('lives');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+
+        let score = 0;
+        let lives = 3;
+        let gameRunning = false;
+        let playerX = 170;
+        let bullets = [];
+        let enemies = [];
+        let keys = {};
+
+        // 玩家移动
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (e.key === ' ') {
+                if (gameRunning) {
+                    shoot();
+                } else if (gameOverScreen.style.display === 'flex') {
+                    restartGame();
+                }
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        function startGame() {
+            startScreen.style.display = 'none';
+            gameRunning = true;
+            score = 0;
+            lives = 3;
+            playerX = 170;
+            bullets = [];
+            enemies = [];
+            updateScore();
+            updateLives();
+            gameLoop();
+            spawnEnemies();
+        }
+
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            enemies.forEach(e => e.element.remove());
+            bullets.forEach(b => b.element.remove());
+            startGame();
+        }
+
+        function shoot() {
+            const bullet = document.createElement('div');
+            bullet.className = 'bullet';
+            bullet.style.left = (playerX + 26) + 'px';
+            bullet.style.top = '480px';
+            gameContainer.appendChild(bullet);
+
+            bullets.push({
+                element: bullet,
+                x: playerX + 26,
+                y: 480
+            });
+        }
+
+        function spawnEnemies() {
+            if (!gameRunning) return;
+
+            const enemy = document.createElement('div');
+            enemy.className = 'enemy';
+            enemy.innerHTML = `
+                <div class="cat-body">
+                    <div class="cat-ear left"></div>
+                    <div class="cat-ear right"></div>
+                    <div class="cat-eye left"></div>
+                    <div class="cat-eye right"></div>
+                    <div class="cat-whiskers">
+                        <div class="whisker left-1"></div>
+                        <div class="whisker left-2"></div>
+                        <div class="whisker right-1"></div>
+                        <div class="whisker right-2"></div>
+                    </div>
+                </div>
+            `;
+
+            const x = Math.random() * 360;
+            enemy.style.left = x + 'px';
+            enemy.style.top = '-40px';
+            gameContainer.appendChild(enemy);
+
+            enemies.push({
+                element: enemy,
+                x: x,
+                y: -40,
+                speed: 2 + Math.random() * 2
+            });
+
+            setTimeout(spawnEnemies, 1500);
+        }
+
+        function updateLives() {
+            const hearts = livesContainer.querySelectorAll('.heart');
+            hearts.forEach((heart, i) => {
+                if (i >= lives) {
+                    heart.classList.add('empty');
+                } else {
+                    heart.classList.remove('empty');
+                }
+            });
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            // 玩家移动
+            if (keys['ArrowLeft'] && playerX > 0) {
+                playerX -= 5;
+            }
+            if (keys['ArrowRight'] && playerX < 340) {
+                playerX += 5;
+            }
+            player.style.left = playerX + 'px';
+
+            // 子弹移动
+            bullets.forEach((bullet, index) => {
+                bullet.y -= 8;
+                bullet.element.style.top = bullet.y + 'px';
+
+                if (bullet.y < -20) {
+                    bullet.element.remove();
+                    bullets.splice(index, 1);
+                }
+            });
+
+            // 敌机移动和碰撞检测
+            enemies.forEach((enemy, eIndex) => {
+                enemy.y += enemy.speed;
+                enemy.element.style.top = enemy.y + 'px';
+
+                // 子弹击中敌机
+                bullets.forEach((bullet, bIndex) => {
+                    if (Math.abs(bullet.x - enemy.x) < 30 && Math.abs(bullet.y - enemy.y) < 30) {
+                        enemy.element.remove();
+                        enemies.splice(eIndex, 1);
+                        bullet.element.remove();
+                        bullets.splice(bIndex, 1);
+                        score += 100;
+                        updateScore();
+                    }
+                });
+
+                // 敌机撞到玩家
+                if (Math.abs(playerX - enemy.x) < 35 && Math.abs(480 - enemy.y) < 40) {
+                    enemy.element.remove();
+                    enemies.splice(eIndex, 1);
+                    lives--;
+                    updateLives();
+
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+
+                // 敌机超出屏幕
+                if (enemy.y > 620) {
+                    enemy.element.remove();
+                    enemies.splice(eIndex, 1);
+                }
+            });
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateScore() {
+            scoreDisplay.textContent = score;
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            finalScoreDisplay.textContent = score;
+            gameOverScreen.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
